@@ -1,0 +1,13 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Category": "Games",
+  "Description": "The Quiet Atlas - single-player offline open-world adventure.",
+  "Modules": [
+    {
+      "Name": "QuietAtlas",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
