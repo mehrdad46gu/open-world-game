@@ -1,0 +1,32 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "QuietAtlasCharacter.generated.h"
+
+class USpringArmComponent;
+class UCameraComponent;
+
+UCLASS()
+class QUIETATLAS_API AQuietAtlasCharacter : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    AQuietAtlasCharacter();
+
+protected:
+    virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+
+    void MoveForward(float Value);
+    void MoveRight(float Value);
+    void Turn(float Value);
+    void LookUp(float Value);
+
+private:
+    UPROPERTY(VisibleAnywhere, Category = "Camera")
+    TObjectPtr<USpringArmComponent> CameraBoom;
+
+    UPROPERTY(VisibleAnywhere, Category = "Camera")
+    TObjectPtr<UCameraComponent> FollowCamera;
+};
