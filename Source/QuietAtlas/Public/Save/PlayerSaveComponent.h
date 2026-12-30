@@ -29,6 +29,10 @@ public:
     UFUNCTION(BlueprintPure, Category = "Save")
     bool HasSaveData() const;
 
+    // Void wrappers are used by legacy input bindings.
+    void SaveFromInput();
+    void LoadFromInput();
+
     UPROPERTY(BlueprintAssignable, Category = "Save|Events")
     FQuietAtlasSaveOperationCompleted OnSaveOperationCompleted;
 
@@ -48,7 +52,5 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UPlayerInteractionComponent> InteractionComponent;
 
-    void SaveFromInput();
-    void LoadFromInput();
     void CompleteOperation(bool bSucceeded, const FText& Message);
 };
