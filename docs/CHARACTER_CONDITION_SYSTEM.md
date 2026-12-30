@@ -1,7 +1,7 @@
 # Character Condition System
 ## The Quiet Atlas — Technical Design Specification
 
-**Status:** Design specification; not yet implemented or runtime-verified  
+**Status:** C++ implementation added; awaiting Unreal Engine 5.9 compilation and runtime verification  
 **Target engine:** Unreal Engine 5.9  
 **Primary language:** C++  
 **Scope:** Local, single-player gameplay
@@ -302,3 +302,36 @@ Do not implement all presentation features before the core state and capability 
 ## 17. Current verification status
 
 This document is a design specification only. It does not mean the system has been implemented, compiled, or tested. Those statuses must be updated only after the corresponding work is actually completed and verified.
+
+
+---
+
+## 18. Implemented source layout
+
+The first runtime implementation is now present in the repository:
+
+- Header: \`Source/QuietAtlas/Public/Character/CharacterConditionComponent.h\`
+- Implementation: \`Source/QuietAtlas/Private/Character/CharacterConditionComponent.cpp\`
+- Automation tests: \`Source/QuietAtlas/Private/Tests/CharacterConditionComponentTests.cpp\`
+- Player ownership: \`AQuietAtlasCharacter\` creates exactly one \`UCharacterConditionComponent\` default subobject.
+
+### Implemented behavior
+
+- Left and right hands initialize independently at 1.0.
+- Input values must be finite; finite values are clamped to [0.0, 1.0].
+- The default Normal threshold is 0.70. Zero is Unavailable; positive values below the threshold are Limited.
+- A positive value means the hand remains usable for capability checks. A Limited hand can still perform basic actions; action requirements do not silently equate Limited with Unavailable.
+- Basic one-hand actions accept either usable hand. Two-hand actions require both hands. Left/right-specific requirements check only the named hand.
+- Repeating the same value and reason is a no-op. A changed value or reason broadcasts \`OnConditionChanged\`.
+- Import is atomic from consumers' perspective and broadcasts one \`OnConditionStateRestored\` event after applying the restored snapshot.
+- Save schema version 1 uses stable \`left_hand\` and \`right_hand\` identifiers rather than enum ordinals. Unknown IDs and non-finite entries are ignored; unsupported schema versions are rejected.
+
+## 19. Automated tests added
+
+The automation test \`QuietAtlas.CharacterCondition.CoreBehavior\` covers default state, independence, level boundaries, capability requirements, clamping, NaN and unknown-enum rejection, redundant updates, save/load round-trip, unsupported schema versions, and forward-compatible unknown IDs.
+
+Run it in Unreal Editor from **Tools → Test Automation** by searching for \`QuietAtlas.CharacterCondition.CoreBehavior\`, or through the Unreal automation command-line interface after the project has compiled.
+
+## 20. Verification state
+
+The source files and test definition have been committed to GitHub. They have been reviewed statically for consistency, but no Unreal Header Tool run, C++ compile, Editor launch, or automation test execution has occurred in this environment. Therefore the implementation is **written, not yet compile-verified**. The first Windows/Unreal session must compile the project and run the named automation test before this system can be marked verified.

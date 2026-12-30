@@ -6,6 +6,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UCharacterConditionComponent;
 
 UCLASS()
 class QUIETATLAS_API AQuietAtlasCharacter : public ACharacter
@@ -29,4 +30,7 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "Camera")
     TObjectPtr<UCameraComponent> FollowCamera;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Condition", meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<UCharacterConditionComponent> CharacterCondition;
 };
