@@ -36,6 +36,7 @@ PACKS = {
     "shirts01": "https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip",
     "pants01": "https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip",
     "shoes01": "https://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip",
+    "skins01": "https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip",
 }
 
 CHARACTER = {
@@ -356,13 +357,14 @@ def torso_weights(z: float, x: float) -> dict[str, float]:
 def make_coat(armature, collection, palette):
     pelvis_bone = armature.data.bones.get("pelvis")
     require(pelvis_bone is not None, "Game-engine rig has no pelvis bone")
-    pelvis_z = float(pelvis_bone.head_local.z)
 
-    # Torso values below are expressed relative to the pelvis bone. The actual
-    # armature-space height is added only when writing mesh vertices.
+    # All custom geometry is authored directly in the armature's local space.
+    # The Game Engine rig origin is not the pelvis position, so do not add the
+    # pelvis bone height a second time.
     vertices, faces, weights = [], [], []
     rings = [
-        (0.585, 0.185, 0.128), (0.505, 0.205, 0.132),
+        # The collar begins at the clavicle line rather than the neck/head.
+        (0.515, 0.178, 0.122), (0.475, 0.192, 0.126),
         (0.405, 0.188, 0.121), (0.285, 0.177, 0.112),
         (0.155, 0.183, 0.112), (0.025, 0.207, 0.126),
         (-0.115, 0.228, 0.137), (-0.285, 0.245, 0.142),
@@ -381,7 +383,7 @@ def make_coat(armature, collection, palette):
         for angle in valid:
             x = rx * math.cos(angle)
             y = ry * math.sin(angle) - 0.006
-            vertices.append((x, y, pelvis_z + z))
+            vertices.append((x, y, z))
             weights.append(torso_weights(z, x))
 
     for ring_index in range(len(rings) - 1):
@@ -467,7 +469,7 @@ def make_coat(armature, collection, palette):
     # Brown leather front facings sit on -Y, the visible front of the character.
     trim_vertices, trim_faces, trim_weights = [], [], []
     trim_levels = [
-        (0.525, 0.022, -0.137), (0.425, 0.025, -0.132),
+        (0.505, 0.020, -0.137), (0.425, 0.023, -0.132),
         (0.285, 0.028, -0.126), (0.145, 0.033, -0.127),
         (0.005, 0.038, -0.139), (-0.145, 0.043, -0.149),
         (-0.265, 0.047, -0.154),
@@ -477,8 +479,8 @@ def make_coat(armature, collection, palette):
         for z, x_abs, y in trim_levels:
             x = side * x_abs
             trim_vertices.extend([
-                (x - side * 0.012, y, pelvis_z + z),
-                (x + side * 0.012, y - 0.002, pelvis_z + z),
+                (x - side * 0.010, y, z),
+                (x + side * 0.010, y - 0.002, z),
             ])
             trim_weights.extend([torso_weights(z, x), torso_weights(z, x)])
         for i in range(len(trim_levels) - 1):
@@ -513,13 +515,13 @@ def make_coat(armature, collection, palette):
     for side in (-1.0, 1.0):
         start = len(lapel_vertices)
         panel = [
-            (side * 0.055, -0.144, 0.575),
-            (side * 0.112, -0.141, 0.535),
-            (side * 0.070, -0.151, 0.455),
-            (side * 0.018, -0.154, 0.385),
+            (side * 0.040, -0.142, 0.505),
+            (side * 0.082, -0.145, 0.475),
+            (side * 0.058, -0.153, 0.405),
+            (side * 0.016, -0.157, 0.345),
         ]
         for x, y, z in panel:
-            lapel_vertices.append((x, y, pelvis_z + z))
+            lapel_vertices.append((x, y, z))
             lapel_weights.append(torso_weights(z, x))
         lapel_faces.extend([
             (start, start + 1, start + 2),
@@ -575,7 +577,7 @@ def make_coat(armature, collection, palette):
     brass = create_material(
         "M_Elian_Coat_BrassButtons", palette["brass"], 0.3, 0.65, 90.0, 0.02
     )
-    for index, z in enumerate((0.315, 0.235, 0.155, 0.075)):
+    for index, z in enumerate((0.285, 0.215, 0.145, 0.075)):
         button = make_cylinder_prop(
             f"Elian_Coat_Button_{index + 1}",
             (0.052, -0.158, pelvis_z + z),
@@ -635,10 +637,9 @@ def make_cylinder_prop(name, location, radius, depth, armature, collection, mate
 def make_field_gear(armature, collection, palette):
     pelvis_bone = armature.data.bones.get("pelvis")
     require(pelvis_bone is not None, "Game-engine rig has no pelvis bone")
-    pelvis_z = float(pelvis_bone.head_local.z)
 
-    def at_pelvis_height(x, y, relative_z):
-        return (x, y, pelvis_z + relative_z)
+    def at_pelvis_height(x, y, armature_space_z):
+        return (x, y, armature_space_z)
 
     leather = create_material(
         "M_Elian_Leather_Oiled", palette["leather"], 0.72, 0.0, 230.0, 0.16
@@ -734,7 +735,7 @@ def make_field_gear(armature, collection, palette):
     ]
     width = 0.025
     for x, y, relative_z in strap_path:
-        z = pelvis_z + relative_z
+        z = relative_z
         strap_vertices.extend([
             (x - width / 2, y, z),
             (x + width / 2, y, z),
@@ -956,21 +957,21 @@ def main():
     basemesh.name = "Elian_Raven_Body"
     link_to_character_collection(basemesh, character_collection)
 
-    skin_material = create_material(
-        "M_Elian_Skin_Natural",
-        (0.43, 0.285, 0.205, 1.0),
-        roughness=0.48,
-        metallic=0.0,
-        noise_scale=235.0,
-        bump_strength=0.018,
+    skin_path = AssetService.find_asset_absolute_path(
+        "callharvey3d_midtoned_female.mhmat",
+        asset_subdir="skins",
     )
-    skin_shader = next(n for n in skin_material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    if "Subsurface Weight" in skin_shader.inputs:
-        skin_shader.inputs["Subsurface Weight"].default_value = 0.055
-    basemesh.data.materials.clear()
-    basemesh.data.materials.append(skin_material)
+    require(
+        skin_path is not None and os.path.isfile(skin_path),
+        "Required CC0 skin material not found: skins/callharvey3d_midtoned_female.mhmat",
+    )
+    HumanService.set_character_skin(
+        skin_path,
+        basemesh,
+        skin_type="GAMEENGINE",
+        material_instances=False,
+    )
     for polygon in basemesh.data.polygons:
-        polygon.material_index = 0
         polygon.use_smooth = True
 
     armature = HumanService.add_builtin_rig(basemesh, "game_engine", import_weights=True)
