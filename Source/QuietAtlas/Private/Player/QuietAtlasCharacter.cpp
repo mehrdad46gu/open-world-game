@@ -7,6 +7,7 @@
 #include "Components/InputComponent.h"
 #include "Interaction/PlayerInteractionComponent.h"
 #include "PhysicsEngine/PhysicsHandleComponent.h"
+#include "Save/PlayerSaveComponent.h"
 
 AQuietAtlasCharacter::AQuietAtlasCharacter()
 {
@@ -33,6 +34,7 @@ AQuietAtlasCharacter::AQuietAtlasCharacter()
     CharacterCondition = CreateDefaultSubobject<UCharacterConditionComponent>(TEXT("CharacterCondition"));
     PhysicsHandle = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("PhysicsHandle"));
     InteractionComponent = CreateDefaultSubobject<UPlayerInteractionComponent>(TEXT("InteractionComponent"));
+    SaveComponent = CreateDefaultSubobject<UPlayerSaveComponent>(TEXT("SaveComponent"));
 }
 
 void AQuietAtlasCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -54,6 +56,20 @@ void AQuietAtlasCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
             IE_Pressed,
             InteractionComponent,
             &UPlayerInteractionComponent::TryInteract);
+    }
+
+    if (IsValid(SaveComponent))
+    {
+        PlayerInputComponent->BindAction(
+            TEXT("SaveGame"),
+            IE_Pressed,
+            SaveComponent,
+            &UPlayerSaveComponent::SaveToSlot);
+        PlayerInputComponent->BindAction(
+            TEXT("LoadGame"),
+            IE_Pressed,
+            SaveComponent,
+            &UPlayerSaveComponent::LoadFromSlot);
     }
 }
 

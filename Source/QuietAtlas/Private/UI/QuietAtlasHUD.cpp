@@ -80,4 +80,14 @@ void AQuietAtlasHUD::DrawHUD()
         const float Y = Canvas->ClipY - TextHeight - 72.0f;
         DrawText(Prompt, FColor::White, X, Y, Font, 1.0f, false);
     }
+
+    const FString SaveHint = TEXT("F5  SAVE       F9  LOAD");
+    DrawText(
+        SaveHint,
+        FColor::White,
+        Canvas->ClipX - 250.0f,
+        Canvas->ClipY - 38.0f,
+        Font,
+        0.75f,
+        false);
 }

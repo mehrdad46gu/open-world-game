@@ -8,6 +8,7 @@ class UCameraComponent;
 class UCharacterConditionComponent;
 class UPhysicsHandleComponent;
 class UPlayerInteractionComponent;
+class UPlayerSaveComponent;
 
 UCLASS()
 class QUIETATLAS_API AQuietAtlasCharacter : public ACharacter
@@ -40,4 +41,7 @@ private:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Interaction", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<UPlayerInteractionComponent> InteractionComponent;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Save", meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<UPlayerSaveComponent> SaveComponent;
 };
