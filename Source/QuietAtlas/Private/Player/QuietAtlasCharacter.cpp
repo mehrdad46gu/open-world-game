@@ -64,12 +64,12 @@ void AQuietAtlasCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
             TEXT("SaveGame"),
             IE_Pressed,
             SaveComponent,
-            &UPlayerSaveComponent::SaveToSlot);
+            &UPlayerSaveComponent::SaveFromInput);
         PlayerInputComponent->BindAction(
             TEXT("LoadGame"),
             IE_Pressed,
             SaveComponent,
-            &UPlayerSaveComponent::LoadFromSlot);
+            &UPlayerSaveComponent::LoadFromInput);
     }
 }
 

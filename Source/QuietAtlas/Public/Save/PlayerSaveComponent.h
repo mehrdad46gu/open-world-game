@@ -48,5 +48,7 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<UPlayerInteractionComponent> InteractionComponent;
 
-    void CompleteOperation(bool bSucceeded, const FText& Message) const;
+    void SaveFromInput();
+    void LoadFromInput();
+    void CompleteOperation(bool bSucceeded, const FText& Message);
 };

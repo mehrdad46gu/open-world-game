@@ -47,9 +47,9 @@ bool UPlayerSaveComponent::HasSaveData() const
         && UGameplayStatics::DoesSaveGameExist(SlotName.ToString(), UserIndex);
 }
 
-void UPlayerSaveComponent::CompleteOperation(const bool bSucceeded, const FText& Message) const
+void UPlayerSaveComponent::CompleteOperation(const bool bSucceeded, const FText& Message)
 {
-    const_cast<UPlayerSaveComponent*>(this)->OnSaveOperationCompleted.Broadcast(bSucceeded, Message);
+    OnSaveOperationCompleted.Broadcast(bSucceeded, Message);
 }
 
 bool UPlayerSaveComponent::SaveToSlot()
@@ -177,4 +177,15 @@ bool UPlayerSaveComponent::LoadFromSlot()
 
     CompleteOperation(true, NSLOCTEXT("QuietAtlas", "LoadSucceeded", "Game loaded."));
     return true;
+}
+
+
+void UPlayerSaveComponent::SaveFromInput()
+{
+    SaveToSlot();
+}
+
+void UPlayerSaveComponent::LoadFromInput()
+{
+    LoadFromSlot();
 }
