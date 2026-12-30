@@ -399,9 +399,8 @@ def make_coat(armature, collection, palette):
 
     # All custom geometry is authored directly in the armature's local space.
     # The generated rig origin is at the character root, while the pelvis bone
-    # sits above it. Relative garment heights must be offset by pelvis_z.
-    # The Game Engine rig origin is not the pelvis position, so do not add the
-    # pelvis bone height a second time.
+    # sits above it. Relative garment heights are converted into armature space
+    # by adding the pelvis bone's local height exactly once.
     vertices, faces, weights = [], [], []
     rings = [
         # The collar begins at the clavicle line rather than the neck/head.
@@ -678,6 +677,7 @@ def make_cylinder_prop(name, location, radius, depth, armature, collection, mate
 def make_field_gear(armature, collection, palette):
     pelvis_bone = armature.data.bones.get("pelvis")
     require(pelvis_bone is not None, "Game-engine rig has no pelvis bone")
+    pelvis_z = float(pelvis_bone.head_local.z)
 
     def at_pelvis_height(x, y, armature_space_z):
         return (x, y, pelvis_z + armature_space_z)
