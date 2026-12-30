@@ -278,14 +278,24 @@ void AQuietAtlasCharacter::ToggleCrouch()
     Crouch();
 }
 
-void AQuietAtlasCharacter::SetSurfaceMovementMultiplier(const float NewMultiplier)
+void AQuietAtlasCharacter::SetSurfaceMovementMultiplier(
+    const float NewMultiplier,
+    const float NewFootingStability)
 {
     SurfaceMovementMultiplier = FMath::Clamp(NewMultiplier, 0.55f, 1.05f);
+    const float FootingStability = FMath::Clamp(NewFootingStability, 0.45f, 1.0f);
 
     if (UCharacterMovementComponent* Movement = GetCharacterMovement())
     {
         Movement->MaxWalkSpeed = (bIsSprinting ? SprintSpeed : WalkSpeed) * SurfaceMovementMultiplier;
         Movement->MaxWalkSpeedCrouched = CrouchSpeed * SurfaceMovementMultiplier;
+
+        // Softer surfaces reduce acceleration and turning authority while
+        // preserving controlled braking and avoiding abrupt locomotion changes.
+        Movement->MaxAcceleration = 1500.0f * FMath::Lerp(0.72f, 1.0f, FootingStability);
+        Movement->BrakingDecelerationWalking = 1800.0f * FMath::Lerp(0.82f, 1.0f, FootingStability);
+        Movement->GroundFriction = 8.0f * FMath::Lerp(1.22f, 1.0f, FootingStability);
+        Movement->RotationRate = FRotator(0.0f, FMath::Lerp(500.0f, 720.0f, FootingStability), 0.0f);
     }
 }
 

@@ -53,7 +53,7 @@ void UFootstepSurfaceComponent::TickComponent(
     CurrentFootingStability = FMath::FInterpTo(
         CurrentFootingStability, TargetFootingStability, DeltaTime, SurfaceResponseInterpSpeed);
 
-    Character->SetSurfaceMovementMultiplier(CurrentMovementSpeedMultiplier);
+    Character->SetSurfaceMovementMultiplier(CurrentMovementSpeedMultiplier, CurrentFootingStability);
 }
 
 UFootstepSurfaceComponent::FSurfaceResponse UFootstepSurfaceComponent::ResolveSurface(
@@ -234,8 +234,15 @@ void UFootstepSurfaceComponent::SpawnFootprint(
         Forward = FVector::ForwardVector;
     }
 
-    const FQuat GroundAlignment = FRotationMatrix::MakeFromZX(Hit.ImpactNormal, Forward).ToQuat();
-    const FQuat RandomTwist(Hit.ImpactNormal, FMath::DegreesToRadians(FMath::FRandRange(-5.0f, 5.0f)));
+    // Deferred decals project along local +X. Point that axis into the
+    // surface, while keeping local +Z aligned with the character's heading.
+    const FVector ProjectionDirection = -Hit.ImpactNormal.GetSafeNormal();
+    const FQuat GroundAlignment = FRotationMatrix::MakeFromXZ(
+        ProjectionDirection,
+        Forward).ToQuat();
+    const FQuat RandomTwist(
+        ProjectionDirection,
+        FMath::DegreesToRadians(FMath::FRandRange(-5.0f, 5.0f)));
     const FRotator DecalRotation = (RandomTwist * GroundAlignment).Rotator();
     const FVector DecalLocation = Hit.ImpactPoint + Hit.ImpactNormal * 1.4f;
 

@@ -27,7 +27,7 @@ public:
     UFUNCTION(BlueprintPure, Category = "Character|Ground Response")
     UFootstepSurfaceComponent* GetFootstepSurfaceComponent() const { return FootstepSurfaceComponent; }
 
-    void SetSurfaceMovementMultiplier(float NewMultiplier);
+    void SetSurfaceMovementMultiplier(float NewMultiplier, float NewFootingStability);
 
     UFUNCTION(BlueprintPure, Category = "Character|Movement")
     bool IsSprinting() const { return bIsSprinting; }
