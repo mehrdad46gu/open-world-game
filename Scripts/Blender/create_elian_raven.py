@@ -193,6 +193,16 @@ def resolve_asset(AssetService, filename: str, subdir: str, required: bool = Tru
     return path
 
 
+def read_mhclo_uuid(mhclo_path: str) -> str:
+    """Read the stable MHCLO UUID used by MPFB alternative-material lookup."""
+    with open(mhclo_path, "r", encoding="utf-8", errors="replace") as asset_file:
+        for line in asset_file:
+            parts = line.strip().split()
+            if len(parts) >= 2 and parts[0].lower() == "uuid":
+                return parts[1]
+    raise RuntimeError(f"MHCLO asset has no UUID: {mhclo_path}")
+
+
 def create_material(name: str, color, roughness: float = 0.62, metallic: float = 0.0,
                     noise_scale: float = 115.0, bump_strength: float = 0.08) -> bpy.types.Material:
     material = bpy.data.materials.new(name)
@@ -644,7 +654,7 @@ def main():
 
     macro = TargetService.get_default_macro_info_dict()
     macro.update({
-        "gender": 1.0, "age": 0.34, "muscle": 0.50,
+        "gender": 0.0, "age": 0.34, "muscle": 0.50,
         "weight": 0.50, "proportions": 0.50, "height": 0.52,
         "cupsize": 0.50, "firmness": 0.50,
     })
@@ -683,7 +693,7 @@ def main():
     link_to_character_collection(armature, character_collection)
 
     face_assets = [
-        ("eyes", "brown.mhclo", "Eyes", CHARACTER["palette"]["hair"]),
+        ("eyes", "high-poly/high-poly.mhclo", "Eyes", CHARACTER["palette"]["hair"]),
         ("eyebrows", "eyebrow001.mhclo", "Eyebrows", CHARACTER["palette"]["hair"]),
         ("eyelashes", "eyelashes01.mhclo", "Eyelashes", (0.025, 0.018, 0.012, 1.0)),
         ("teeth", "teeth_base.mhclo", "Teeth", (0.82, 0.79, 0.70, 1.0)),
@@ -698,18 +708,39 @@ def main():
     created_assets = [basemesh, armature]
     for subdir, filename, asset_type, tint in face_assets + clothing_assets:
         asset_path = resolve_asset(AssetService, filename, subdir, required=True)
+
+        alternative_materials = None
+        if subdir == "eyes":
+            # "brown" is an MHMAT material, not an MHCLO geometry asset.
+            # The high-poly eye mesh carries a UUID; MPFB uses that UUID to
+            # resolve the alternate brown material from eyes/materials.
+            brown_eye_material = AssetService.find_asset_absolute_path(
+                "materials/brown.mhmat",
+                asset_subdir="eyes",
+            )
+            require(
+                brown_eye_material is not None and os.path.isfile(brown_eye_material),
+                "Required MPFB eye material not found: eyes/materials/brown.mhmat",
+            )
+            eyes_uuid = read_mhclo_uuid(asset_path)
+            alternative_materials = {eyes_uuid: "materials/brown.mhmat"}
+
         obj = HumanService.add_mhclo_asset(
             asset_path,
             basemesh,
             asset_type=asset_type,
             material_type="GAMEENGINE",
+            alternative_materials=alternative_materials,
             set_up_rigging=True,
             interpolate_weights=True,
             import_subrig=True,
             import_weights=True,
         )
         if obj:
-            tint_object(obj, tint, factor=0.26 if subdir in {"eyes", "teeth", "tongue"} else 0.42)
+            # Keep the brown eye material intact; tinting it would multiply its
+            # iris/sclera texture and make the eye color unnaturally dark.
+            if subdir != "eyes":
+                tint_object(obj, tint, factor=0.26 if subdir in {"teeth", "tongue"} else 0.42)
             link_to_character_collection(obj, character_collection)
             created_assets.append(obj)
 
