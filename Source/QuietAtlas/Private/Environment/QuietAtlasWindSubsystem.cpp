@@ -27,6 +27,7 @@ void UQuietAtlasWindSubsystem::Tick(const float DeltaTime)
                 + 0.46f * GustContribution,
             0.06f,
             0.82f);
+        TargetWindGustStrength = GustContribution;
 
         const float DirectionNoise = FMath::PerlinNoise1D(ElapsedTime * 0.019f + 83.0f);
         const float DirectionAngle = FMath::DegreesToRadians(28.0f + DirectionNoise * 48.0f);
@@ -35,6 +36,10 @@ void UQuietAtlasWindSubsystem::Tick(const float DeltaTime)
             FMath::Sin(DirectionAngle),
             0.0f).GetSafeNormal();
     }
+    else
+    {
+        TargetWindGustStrength = 0.0f;
+    }
 
     const float StrengthResponse = TargetWindStrength > WindStrength ? 0.72f : 0.24f;
     WindStrength = FMath::FInterpTo(
@@ -42,6 +47,13 @@ void UQuietAtlasWindSubsystem::Tick(const float DeltaTime)
         TargetWindStrength,
         DeltaTime,
         StrengthResponse);
+
+    const float GustResponse = TargetWindGustStrength > WindGustStrength ? 1.8f : 0.48f;
+    WindGustStrength = FMath::FInterpTo(
+        WindGustStrength,
+        TargetWindGustStrength,
+        DeltaTime,
+        GustResponse);
 
     WindDirection = FMath::VInterpTo(
         WindDirection,
@@ -72,6 +84,7 @@ void UQuietAtlasWindSubsystem::SetWind(const FVector& WorldDirection, const floa
         TargetWindStrength = 0.0f;
     }
 
+    TargetWindGustStrength = 0.0f;
     bManualOverride = true;
 }
 
