@@ -5,7 +5,7 @@
 
 ## 1. Design rule
 
-Foot contacts are gameplay events, not effects guessed from movement speed. The animation must call \`UFootstepSurfaceComponent::RegisterFootstep\` from a left- or right-foot AnimNotify placed exactly on the contact frame. Do not call it every Tick: that would create sliding footprints and unrealistic mud accumulation.
+Foot contacts are gameplay events, not effects guessed from movement speed. The animation must call `UFootstepSurfaceComponent::RegisterFootstep` from a left- or right-foot AnimNotify placed exactly on the contact frame. Do not call it every Tick: that would create sliding footprints and unrealistic mud accumulation.
 
 ## 2. Physical surface mapping
 
@@ -24,12 +24,12 @@ These values are initial tuning values, not final balance. The component interpo
 
 ## 3. Footprint material contract
 
-Assign a Deferred Decal Material to \`FootprintDecalMaterial\` on the character's Footstep Surface component. It should support these scalar parameters:
+Assign a Deferred Decal Material to `FootprintDecalMaterial` on the character's Footstep Surface component. It should support these scalar parameters:
 
-- \`FootprintOpacity\`
-- \`ImprintDepth\`
-- \`FootSide\` (0 = left, 1 = right)
-- \`Wetness\`
+- `FootprintOpacity`
+- `ImprintDepth`
+- `FootSide` (0 = left, 1 = right)
+- `Wetness`
 
 The master material should blend a boot-sole mask into the underlying surface without creating a flat opaque stamp. Mud prints should have a darker/wetter center, a soft displaced rim and slight irregularity. Dry-soil prints should be low-contrast and fade quickly.
 
@@ -37,13 +37,13 @@ A cap limits active decals to 500 by default. Mud impressions remain visible for
 
 ## 4. Mud accumulation on clothing
 
-The component increases normalized \`MudAmount\` on muddy or wet-soil foot contacts. It creates dynamic material instances only for skeletal-mesh slots whose names contain \`pant\`, \`trouser\`, \`boot\` or \`footwear\`.
+The component increases normalized `MudAmount` on muddy or wet-soil foot contacts. It creates dynamic material instances only for skeletal-mesh slots whose names contain `pant`, `trouser`, `boot` or `footwear`.
 
 Trousers and boot master materials should expose:
 
-- \`MudAmount\` (scalar, 0..1)
-- \`MudTint\` (vector)
-- \`MudRoughnessBoost\` (scalar)
+- `MudAmount` (scalar, 0..1)
+- `MudTint` (vector)
+- `MudRoughnessBoost` (scalar)
 
 Use a vertically weighted mask so dirt gathers around boot seams, lower trouser legs, hems and folds. The material should reveal layered splashes and smears as the value rises; do not uniformly recolor the whole character. Accumulation currently persists for the active character instance; water-based cleaning and save-game persistence are later tasks.
 
@@ -51,15 +51,15 @@ Use a vertically weighted mask so dirt gathers around boot seams, lower trouser 
 
 The native AnimInstance now exposes:
 
-- \`WindStrength\` and \`WindDirectionLocal\`
-- \`GaitStrideMultiplier\`
-- \`FootingStability\`
-- \`MudAccumulation\`
+- `WindStrength` and `WindDirectionLocal`
+- `GaitStrideMultiplier`
+- `FootingStability`
+- `MudAccumulation`
 - the existing movement, stamina, aim and hand-condition values
 
-Create left/right foot AnimNotifies in locomotion clips and call \`RegisterFootstep(Left)\` / \`RegisterFootstep(Right)\` on the character's Footstep Surface component. Use stride multiplier for Stride Warping or BlendSpace rate/stride correction, and use footing stability for subtle balance and foot-placement changes. Foot IK should trace and plant the foot during stance; it must not slide with the capsule.
+Add the native `Quiet Atlas Footstep` AnimNotify to locomotion clips and select Left or Right in its details. It calls `RegisterFootstep` on the character's Footstep Surface component. Use stride multiplier for Stride Warping or BlendSpace rate/stride correction, and use footing stability for subtle balance and foot-placement changes. Foot IK should trace and plant the foot during stance; it must not slide with the capsule.
 
-The Blender character rig receives a three-bone ponytail secondary chain: \`hair_01\`, \`hair_02\`, \`hair_03\`. In the AnimGraph, apply a Spring Controller or AnimDynamics chain to those bones. Feed it local wind direction and strength, and use damping/inertia so the ponytail lags behind a gust and settles naturally. A wind source is updated through \`UQuietAtlasWindSubsystem::SetWind\`; weather and region systems can drive it later.
+The Blender character rig receives a three-bone ponytail secondary chain: `hair_01`, `hair_02`, `hair_03`. In the AnimGraph, apply a Spring Controller or AnimDynamics chain to those bones. Feed it local wind direction and strength, and use damping/inertia so the ponytail lags behind a gust and settles naturally. A wind source is updated through `UQuietAtlasWindSubsystem::SetWind`; weather and region systems can drive it later.
 
 ## 6. Important realism constraints
 
