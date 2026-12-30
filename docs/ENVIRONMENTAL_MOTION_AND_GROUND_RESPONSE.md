@@ -7,7 +7,21 @@
 
 Foot contacts are gameplay events, not effects guessed from movement speed. The animation must call `UFootstepSurfaceComponent::RegisterFootstep` from a left- or right-foot AnimNotify placed exactly on the contact frame. Do not call it every Tick: that would create sliding footprints and unrealistic mud accumulation.
 
-## 2. Physical surface mapping
+## 2. Physical Materials and prototype test area
+
+The Mehdasht Editor script creates and saves these Physical Material assets under `/Game/World/Physics`:
+
+| Asset | Surface type | Prototype use |
+|---|---|---|
+| `PM_DeepMud` | `DeepMud` / Surface Type 1 | Deep mud patch |
+| `PM_WetSoil` | `WetSoil` / Surface Type 2 | Wet soil patch |
+| `PM_DrySoil` | `DrySoil` / Surface Type 3 | Main ground |
+| `PM_Sand` | `Sand` / Surface Type 4 | Sand patch |
+| `PM_LooseGravel` | `LooseGravel` / Surface Type 5 | Loose gravel patch |
+
+The prototype test course places separate, collision-enabled patches of deep mud, wet soil, sand and loose gravel away from the cabin and river. The remaining ground slab uses dry soil. The Editor script assigns each Physical Material through the Static Mesh Component's physical-material override. These are graybox test patches, not the finished terrain art.
+
+## 3. Physical surface response
 
 Assign Physical Materials to landscape layers and meshes in Unreal Project Settings / Physics:
 
@@ -20,7 +34,7 @@ Assign Physical Materials to landscape layers and meshes in Unreal Project Setti
 | Surface Type 5 | Loose gravel | 0.94 | 0.96 | Very faint, short fade |
 | Default | Rock, wood, concrete or unclassified hard surface | 1.00 | 1.00 | No visible print by default |
 
-These values are initial tuning values, not final balance. The component interpolates movement, stride and footing values instead of snapping instantly between materials.
+These values are initial tuning values, not final balance. The component interpolates movement, stride and footing values instead of snapping instantly between materials. The character applies this response to walk/sprint/crouch speed, acceleration, braking, ground friction and yaw-turn rate, so soft ground changes the overall movement response rather than only reducing top speed.
 
 ## 3. Footprint material contract
 
@@ -59,7 +73,7 @@ The native AnimInstance now exposes:
 
 Add the native `Quiet Atlas Footstep` AnimNotify to locomotion clips and select Left or Right in its details. It calls `RegisterFootstep` on the character's Footstep Surface component. Use stride multiplier for Stride Warping or BlendSpace rate/stride correction, and use footing stability for subtle balance and foot-placement changes. Foot IK should trace and plant the foot during stance; it must not slide with the capsule.
 
-The Blender character rig receives a three-bone ponytail secondary chain: `hair_01`, `hair_02`, `hair_03`. In the AnimGraph, apply a Spring Controller or AnimDynamics chain to those bones. Feed it local wind direction and strength, and use damping/inertia so the ponytail lags behind a gust and settles naturally. A wind source is updated through `UQuietAtlasWindSubsystem::SetWind`; weather and region systems can drive it later.
+The Blender character rig receives a three-bone ponytail secondary chain: `hair_01`, `hair_02`, `hair_03`. In the AnimGraph, apply a Spring Controller or AnimDynamics chain to those bones. Feed it local wind direction and strength, and use damping/inertia so the ponytail lags behind a gust and settles naturally. `UQuietAtlasWindSubsystem` now generates a continuously varying ambient breeze and irregular Perlin-noise gusts. `SetWind` supplies a smoothed manual weather override; `ClearWindOverride` returns control to ambient wind. The AnimInstance smooths local-space wind values. This provides the wind signal, but visible ponytail motion still requires a Spring Controller or AnimDynamics node in an Animation Blueprint.
 
 ## 6. Important realism constraints
 
