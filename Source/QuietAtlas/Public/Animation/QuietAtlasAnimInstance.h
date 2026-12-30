@@ -1,0 +1,104 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Animation/AnimInstance.h"
+#include "Character/CharacterConditionComponent.h"
+#include "QuietAtlasAnimInstance.generated.h"
+
+class AQuietAtlasCharacter;
+class UCharacterConditionComponent;
+
+/**
+ * Native animation data provider for the player character.
+ *
+ * Create an Animation Blueprint with this class as its parent, then drive
+ * locomotion and hand-pose graphs from the exposed values. This class does not
+ * assume a particular skeleton or animation asset.
+ */
+UCLASS(Blueprintable, BlueprintType)
+class QUIETATLAS_API UQuietAtlasAnimInstance : public UAnimInstance
+{
+    GENERATED_BODY()
+
+public:
+    virtual void NativeInitializeAnimation() override;
+    virtual void NativeUpdateAnimation(float DeltaSeconds) override;
+
+protected:
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    float GroundSpeed = 0.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    float VerticalSpeed = 0.0f;
+
+    /** Local movement direction in degrees: -180 (left/back) to 180 (right/back). */
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    float Direction = 0.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    float AccelerationAmount = 0.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Aim", meta = (AllowPrivateAccess = "true"))
+    float AimYaw = 0.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Aim", meta = (AllowPrivateAccess = "true"))
+    float AimPitch = 0.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    float StaminaFraction = 1.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    bool bShouldMove = false;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    bool bHasMovementInput = false;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    bool bIsFalling = false;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    bool bIsAscending = false;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    bool bIsDescending = false;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    bool bIsCrouched = false;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    bool bIsSprinting = false;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
+    bool bIsOnGround = true;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Condition", meta = (AllowPrivateAccess = "true"))
+    float LeftHandFunctionalValue = 1.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Condition", meta = (AllowPrivateAccess = "true"))
+    float RightHandFunctionalValue = 1.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Condition", meta = (AllowPrivateAccess = "true"))
+    ECharacterConditionLevel LeftHandCondition = ECharacterConditionLevel::Normal;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Condition", meta = (AllowPrivateAccess = "true"))
+    ECharacterConditionLevel RightHandCondition = ECharacterConditionLevel::Normal;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Condition", meta = (AllowPrivateAccess = "true"))
+    bool bCanUseLeftHand = true;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Condition", meta = (AllowPrivateAccess = "true"))
+    bool bCanUseRightHand = true;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Condition", meta = (AllowPrivateAccess = "true"))
+    bool bCanUseBothHands = true;
+
+private:
+    UPROPERTY(Transient)
+    TObjectPtr<AQuietAtlasCharacter> CachedCharacter;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UCharacterConditionComponent> CachedConditionComponent;
+
+    void RefreshCharacterReference();
+    void ResetAnimationData();
+};

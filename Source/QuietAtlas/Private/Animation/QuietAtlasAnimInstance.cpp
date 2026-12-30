@@ -1,0 +1,148 @@
+#include "Animation/QuietAtlasAnimInstance.h"
+
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Player/QuietAtlasCharacter.h"
+
+void UQuietAtlasAnimInstance::NativeInitializeAnimation()
+{
+    Super::NativeInitializeAnimation();
+
+    RefreshCharacterReference();
+    ResetAnimationData();
+}
+
+void UQuietAtlasAnimInstance::NativeUpdateAnimation(const float DeltaSeconds)
+{
+    Super::NativeUpdateAnimation(DeltaSeconds);
+
+    RefreshCharacterReference();
+
+    if (!IsValid(CachedCharacter))
+    {
+        ResetAnimationData();
+        return;
+    }
+
+    const FVector Velocity = CachedCharacter->GetVelocity();
+    const FVector PlanarVelocity(Velocity.X, Velocity.Y, 0.0f);
+
+    GroundSpeed = PlanarVelocity.Size();
+    VerticalSpeed = Velocity.Z;
+    StaminaFraction = FMath::Clamp(CachedCharacter->GetStaminaFraction(), 0.0f, 1.0f);
+    bIsSprinting = CachedCharacter->IsSprinting();
+
+    const UCharacterMovementComponent* Movement = CachedCharacter->GetCharacterMovement();
+    if (IsValid(Movement))
+    {
+        const FVector CurrentAcceleration = Movement->GetCurrentAcceleration();
+        const FVector PlanarAcceleration(CurrentAcceleration.X, CurrentAcceleration.Y, 0.0f);
+
+        AccelerationAmount = PlanarAcceleration.Size();
+        bHasMovementInput = AccelerationAmount > 3.0f;
+        bIsFalling = Movement->IsFalling();
+        bIsOnGround = Movement->IsMovingOnGround();
+        bIsCrouched = Movement->IsCrouching();
+
+        bIsAscending = bIsFalling && VerticalSpeed > 8.0f;
+        bIsDescending = bIsFalling && VerticalSpeed < -8.0f;
+        bShouldMove = GroundSpeed > 3.0f && !bIsFalling;
+    }
+    else
+    {
+        AccelerationAmount = 0.0f;
+        bHasMovementInput = false;
+        bIsFalling = false;
+        bIsOnGround = true;
+        bIsCrouched = false;
+        bIsAscending = false;
+        bIsDescending = false;
+        bShouldMove = false;
+    }
+
+    if (GroundSpeed > 3.0f)
+    {
+        const FVector LocalVelocity = CachedCharacter->GetActorRotation().UnrotateVector(PlanarVelocity);
+        Direction = FMath::RadiansToDegrees(FMath::Atan2(LocalVelocity.Y, LocalVelocity.X));
+    }
+    else
+    {
+        Direction = 0.0f;
+    }
+
+    const FRotator AimDelta = (
+        CachedCharacter->GetBaseAimRotation() - CachedCharacter->GetActorRotation()
+    ).GetNormalized();
+    AimYaw = AimDelta.Yaw;
+    AimPitch = AimDelta.Pitch;
+
+    if (IsValid(CachedConditionComponent))
+    {
+        LeftHandFunctionalValue = FMath::Clamp(
+            CachedConditionComponent->GetFunctionalValue(ECharacterBodyRegion::LeftHand),
+            0.0f,
+            1.0f);
+        RightHandFunctionalValue = FMath::Clamp(
+            CachedConditionComponent->GetFunctionalValue(ECharacterBodyRegion::RightHand),
+            0.0f,
+            1.0f);
+
+        LeftHandCondition = CachedConditionComponent->GetConditionLevel(ECharacterBodyRegion::LeftHand);
+        RightHandCondition = CachedConditionComponent->GetConditionLevel(ECharacterBodyRegion::RightHand);
+        bCanUseLeftHand = CachedConditionComponent->CanUseHand(ECharacterBodyRegion::LeftHand);
+        bCanUseRightHand = CachedConditionComponent->CanUseHand(ECharacterBodyRegion::RightHand);
+        bCanUseBothHands = bCanUseLeftHand && bCanUseRightHand;
+    }
+    else
+    {
+        LeftHandFunctionalValue = 1.0f;
+        RightHandFunctionalValue = 1.0f;
+        LeftHandCondition = ECharacterConditionLevel::Normal;
+        RightHandCondition = ECharacterConditionLevel::Normal;
+        bCanUseLeftHand = true;
+        bCanUseRightHand = true;
+        bCanUseBothHands = true;
+    }
+}
+
+void UQuietAtlasAnimInstance::RefreshCharacterReference()
+{
+    AQuietAtlasCharacter* CurrentCharacter = Cast<AQuietAtlasCharacter>(TryGetPawnOwner());
+
+    if (CachedCharacter == CurrentCharacter && IsValid(CachedConditionComponent))
+    {
+        return;
+    }
+
+    CachedCharacter = CurrentCharacter;
+    CachedConditionComponent = IsValid(CachedCharacter)
+        ? CachedCharacter->FindComponentByClass<UCharacterConditionComponent>()
+        : nullptr;
+}
+
+void UQuietAtlasAnimInstance::ResetAnimationData()
+{
+    GroundSpeed = 0.0f;
+    VerticalSpeed = 0.0f;
+    Direction = 0.0f;
+    AccelerationAmount = 0.0f;
+    AimYaw = 0.0f;
+    AimPitch = 0.0f;
+    StaminaFraction = 1.0f;
+
+    bShouldMove = false;
+    bHasMovementInput = false;
+    bIsFalling = false;
+    bIsAscending = false;
+    bIsDescending = false;
+    bIsCrouched = false;
+    bIsSprinting = false;
+    bIsOnGround = true;
+
+    LeftHandFunctionalValue = 1.0f;
+    RightHandFunctionalValue = 1.0f;
+    LeftHandCondition = ECharacterConditionLevel::Normal;
+    RightHandCondition = ECharacterConditionLevel::Normal;
+    bCanUseLeftHand = true;
+    bCanUseRightHand = true;
+    bCanUseBothHands = true;
+}
