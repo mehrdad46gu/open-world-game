@@ -275,10 +275,22 @@ def tint_object(obj: bpy.types.Object, color, factor: float = 0.34) -> None:
 
 
 
-def assign_single_material(obj: bpy.types.Object, material: bpy.types.Material) -> None:
-    """Replace imported cloth materials with project-owned PBR fabric/leather."""
-    if obj is None or obj.type != "MESH" or material is None:
+def assign_single_material(
+    obj: bpy.types.Object,
+    name: str,
+    color,
+    roughness: float,
+    noise_scale: float,
+    bump_strength: float,
+) -> None:
+    """Create and immediately attach project-owned PBR cloth/leather material.
+
+    MPFB may purge orphaned zero-user materials while loading subsequent assets,
+    so the material must be created after the target garment is loaded.
+    """
+    if obj is None or obj.type != "MESH":
         return
+    material = create_material(name, color, roughness, 0.0, noise_scale, bump_strength)
     obj.data.materials.clear()
     obj.data.materials.append(material)
     for polygon in obj.data.polygons:
@@ -980,24 +992,6 @@ def main():
         ("clothes", "cortu_cargo_pants.mhclo", "Clothes", CHARACTER["palette"]["trousers"]),
         ("clothes", "toigo_ankle_boots_female.mhclo", "Clothes", CHARACTER["palette"]["leather"]),
     ]
-    clothing_materials = {
-        "sweater": create_material(
-            "M_Elian_Sweater_MutedOlive",
-            (0.105, 0.145, 0.108, 1.0),
-            0.88, 0.0, 260.0, 0.12,
-        ),
-        "trousers": create_material(
-            "M_Elian_Trousers_CharcoalEarth",
-            (0.075, 0.074, 0.064, 1.0),
-            0.90, 0.0, 210.0, 0.10,
-        ),
-        "boots": create_material(
-            "M_Elian_Boots_WornLeather",
-            (0.105, 0.052, 0.026, 1.0),
-            0.68, 0.0, 180.0, 0.12,
-        ),
-    }
-
     created_assets = [basemesh, armature]
     for subdir, filename, asset_type, tint in face_assets + clothing_assets:
         asset_path = resolve_asset(AssetService, filename, subdir, required=True)
@@ -1034,11 +1028,32 @@ def main():
             # materials for clothing so the palette is deterministic.
             if subdir == "clothes":
                 if "fisherman_sweater" in filename:
-                    assign_single_material(obj, clothing_materials["sweater"])
+                    assign_single_material(
+                        obj,
+                        "M_Elian_Sweater_MutedOlive",
+                        (0.105, 0.145, 0.108, 1.0),
+                        0.88,
+                        260.0,
+                        0.12,
+                    )
                 elif "cargo_pants" in filename:
-                    assign_single_material(obj, clothing_materials["trousers"])
+                    assign_single_material(
+                        obj,
+                        "M_Elian_Trousers_CharcoalEarth",
+                        (0.075, 0.074, 0.064, 1.0),
+                        0.90,
+                        210.0,
+                        0.10,
+                    )
                 elif "ankle_boots" in filename:
-                    assign_single_material(obj, clothing_materials["boots"])
+                    assign_single_material(
+                        obj,
+                        "M_Elian_Boots_WornLeather",
+                        (0.105, 0.052, 0.026, 1.0),
+                        0.68,
+                        180.0,
+                        0.12,
+                    )
             elif subdir != "eyes":
                 tint_object(obj, tint, factor=0.26 if subdir in {"teeth", "tongue"} else 0.42)
             link_to_character_collection(obj, character_collection)
