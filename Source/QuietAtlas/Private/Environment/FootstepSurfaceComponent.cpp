@@ -53,6 +53,13 @@ void UFootstepSurfaceComponent::TickComponent(
     CurrentFootingStability = FMath::FInterpTo(
         CurrentFootingStability, TargetFootingStability, DeltaTime, SurfaceResponseInterpSpeed);
 
+    const float PreviousWetness = MudWetness;
+    MudWetness = FMath::Max(0.0f, MudWetness - DeltaTime * MudWetnessDryingPerSecond);
+    if (!FMath::IsNearlyEqual(PreviousWetness, MudWetness, 0.0005f))
+    {
+        ApplyMudToMaterials();
+    }
+
     Character->SetSurfaceMovementMultiplier(CurrentMovementSpeedMultiplier, CurrentFootingStability);
 }
 
@@ -74,6 +81,7 @@ UFootstepSurfaceComponent::FSurfaceResponse UFootstepSurfaceComponent::ResolveSu
         Response.FadeDelay = 210.0f;
         Response.FadeDuration = 210.0f;
         Response.MudPerStep = MudPerStepOnMud;
+        Response.MudWetnessImpact = 1.0f;
         Response.bSpawnFootprint = true;
         break;
 
@@ -86,6 +94,7 @@ UFootstepSurfaceComponent::FSurfaceResponse UFootstepSurfaceComponent::ResolveSu
         Response.FadeDelay = 100.0f;
         Response.FadeDuration = 150.0f;
         Response.MudPerStep = MudPerStepOnWetSoil;
+        Response.MudWetnessImpact = 0.68f;
         Response.bSpawnFootprint = true;
         break;
 
@@ -190,15 +199,33 @@ void UFootstepSurfaceComponent::RegisterFootstep(const EQuietAtlasFoot Foot)
     TargetStrideLengthMultiplier = Response.StrideMultiplier;
     TargetFootingStability = Response.FootingStability;
 
-    if (Response.MudPerStep > 0.0f)
+    const float PreviousMud = MudAccumulation;
+    MudAccumulation = FMath::Clamp(MudAccumulation + Response.MudPerStep, 0.0f, 1.0f);
+    MudWetness = FMath::Max(MudWetness, Response.MudWetnessImpact);
+
+    if (!FMath::IsNearlyEqual(PreviousMud, MudAccumulation))
     {
-        const float PreviousMud = MudAccumulation;
-        MudAccumulation = FMath::Clamp(MudAccumulation + Response.MudPerStep, 0.0f, 1.0f);
-        if (!FMath::IsNearlyEqual(PreviousMud, MudAccumulation))
-        {
-            ApplyMudToMaterials();
-        }
+        ApplyMudToMaterials();
     }
+    else if (Response.MudWetnessImpact > 0.0f)
+    {
+        ApplyMudToMaterials();
+    }
+
+    const AQuietAtlasCharacter* Character = Cast<AQuietAtlasCharacter>(GetOwner());
+    const float HorizontalSpeed = IsValid(Character) ? Character->GetVelocity().Size2D() : 0.0f;
+    const float ImpactIntensity = FMath::GetMappedRangeValueClamped(
+        FVector2D(0.0f, 640.0f),
+        FVector2D(0.22f, 1.0f),
+        HorizontalSpeed);
+
+    OnFootstepContact.Broadcast(
+        Foot,
+        TEnumAsByte<EPhysicalSurface>(SurfaceType),
+        Hit.ImpactPoint,
+        Hit.ImpactNormal,
+        ImpactIntensity,
+        MudWetness);
 
     if (Response.bSpawnFootprint && Response.FootprintOpacity > 0.01f)
     {
@@ -249,7 +276,7 @@ void UFootstepSurfaceComponent::SpawnFootprint(
     UDecalComponent* Decal = UGameplayStatics::SpawnDecalAtLocation(
         World,
         FootprintDecalMaterial,
-        FVector(34.0f, 18.0f, 30.0f),
+        FVector(30.0f, 16.0f, 26.0f),
         DecalLocation,
         DecalRotation,
         0.0f);
@@ -268,7 +295,7 @@ void UFootstepSurfaceComponent::SpawnFootprint(
         DynamicMaterial->SetScalarParameterValue(
             TEXT("FootSide"), Foot == EQuietAtlasFoot::Left ? 0.0f : 1.0f);
         DynamicMaterial->SetScalarParameterValue(
-            TEXT("Wetness"), Response.MudPerStep > 0.0f ? 1.0f : 0.0f);
+            TEXT("Wetness"), Response.MudWetnessImpact);
     }
 
     ActiveFootprints.Add(Decal);
@@ -286,6 +313,7 @@ void UFootstepSurfaceComponent::CacheMudMaterialInstances()
 
     bTriedCachingMudMaterials = true;
     const TArray<FName> SlotNames = Mesh->GetMaterialSlotNames();
+    int32 MatchedSlotCount = 0;
 
     for (int32 MaterialIndex = 0;
          MaterialIndex < Mesh->GetNumMaterials() && MaterialIndex < SlotNames.Num();
@@ -309,7 +337,16 @@ void UFootstepSurfaceComponent::CacheMudMaterialInstances()
             Mesh->CreateAndSetMaterialInstanceDynamic(MaterialIndex))
         {
             MudDynamicMaterials.Add(DynamicMaterial);
+            ++MatchedSlotCount;
         }
+    }
+
+    if (MatchedSlotCount == 0)
+    {
+        UE_LOG(
+            LogTemp,
+            Warning,
+            TEXT("QuietAtlas: no mud-responsive material slots found. Name trouser/boot slots with 'pant', 'trouser', 'boot', or 'footwear'."));
     }
 
     ApplyMudToMaterials();
@@ -328,6 +365,7 @@ void UFootstepSurfaceComponent::ApplyMudToMaterials()
 
         Material->SetScalarParameterValue(TEXT("MudAmount"), MudAccumulation);
         Material->SetScalarParameterValue(TEXT("MudRoughnessBoost"), 0.45f * MudAccumulation);
+        Material->SetScalarParameterValue(TEXT("MudWetness"), MudWetness);
         Material->SetVectorParameterValue(TEXT("MudTint"), MudTint);
     }
 }
