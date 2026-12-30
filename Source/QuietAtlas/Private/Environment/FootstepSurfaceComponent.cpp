@@ -7,6 +7,7 @@
 #include "GameFramework/Character.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Kismet/GameplayStatics.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Player/QuietAtlasCharacter.h"
 
@@ -238,7 +239,8 @@ void UFootstepSurfaceComponent::SpawnFootprint(
     const FRotator DecalRotation = (RandomTwist * GroundAlignment).Rotator();
     const FVector DecalLocation = Hit.ImpactPoint + Hit.ImpactNormal * 1.4f;
 
-    UDecalComponent* Decal = World->SpawnDecalAtLocation(
+    UDecalComponent* Decal = UGameplayStatics::SpawnDecalAtLocation(
+        World,
         FootprintDecalMaterial,
         FVector(34.0f, 18.0f, 30.0f),
         DecalLocation,

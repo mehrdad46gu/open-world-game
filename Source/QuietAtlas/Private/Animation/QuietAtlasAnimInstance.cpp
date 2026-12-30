@@ -1,5 +1,7 @@
 #include "Animation/QuietAtlasAnimInstance.h"
 
+#include "Engine/World.h"
+
 #include "Environment/FootstepSurfaceComponent.h"
 #include "Environment/QuietAtlasWindSubsystem.h"
 
