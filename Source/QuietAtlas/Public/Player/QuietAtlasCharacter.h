@@ -9,6 +9,7 @@ class UCharacterConditionComponent;
 class UPhysicsHandleComponent;
 class UPlayerInteractionComponent;
 class UPlayerSaveComponent;
+class UFieldJournalComponent;
 
 UCLASS()
 class QUIETATLAS_API AQuietAtlasCharacter : public ACharacter
@@ -44,4 +45,7 @@ private:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Save", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<UPlayerSaveComponent> SaveComponent;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Journal", meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<UFieldJournalComponent> JournalComponent;
 };

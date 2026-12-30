@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
 #include "Character/CharacterConditionComponent.h"
+#include "Journal/FieldJournalComponent.h"
 #include "QuietAtlasSaveGame.generated.h"
 
 /** Versioned local save data for the player's first playable state. */
@@ -27,6 +28,9 @@ public:
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category = "Save")
     FCharacterConditionSaveData CharacterConditionData;
+
+    UPROPERTY(VisibleAnywhere, SaveGame, Category = "Save")
+    FQuietAtlasJournalSaveData JournalData;
 
     UPROPERTY(VisibleAnywhere, SaveGame, Category = "Save")
     FDateTime SavedAtUtc;

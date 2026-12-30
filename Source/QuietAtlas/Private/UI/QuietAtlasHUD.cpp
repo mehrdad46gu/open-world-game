@@ -5,6 +5,7 @@
 #include "Interaction/PlayerInteractionComponent.h"
 #include "Interaction/QuietAtlasInteractableActor.h"
 #include "GameFramework/Pawn.h"
+#include "Journal/FieldJournalComponent.h"
 
 namespace
 {
@@ -68,26 +69,33 @@ void AQuietAtlasHUD::DrawHUD()
 
     if (IsValid(Focused))
     {
-        const FString Prompt = FString::Printf(
-            TEXT("[E]  %s"),
+        const FString Prompt = FString::Printf(TEXT("[E]  %s"),
             *Focused->GetInteractionName().ToString());
-
         float TextWidth = 0.0f;
         float TextHeight = 0.0f;
         Canvas->StrLen(Font, Prompt, TextWidth, TextHeight, false);
-
-        const float X = (Canvas->ClipX - TextWidth) * 0.5f;
-        const float Y = Canvas->ClipY - TextHeight - 72.0f;
-        DrawText(Prompt, FLinearColor::White, X, Y, Font, 1.0f, false);
+        DrawText(Prompt, FLinearColor::White,
+            (Canvas->ClipX - TextWidth) * 0.5f,
+            Canvas->ClipY - TextHeight - 72.0f,
+            Font, 1.0f, false);
     }
 
-    const FString SaveHint = TEXT("F5  SAVE       F9  LOAD");
-    DrawText(
-        SaveHint,
-        FLinearColor::White,
-        Canvas->ClipX - 250.0f,
-        Canvas->ClipY - 38.0f,
-        Font,
-        0.75f,
-        false);
+    const UFieldJournalComponent* Journal =
+        PlayerPawn->FindComponentByClass<UFieldJournalComponent>();
+    if (IsValid(Journal))
+    {
+        const FString JournalCount = FString::Printf(
+            TEXT("FIELD NOTES  %d"), Journal->GetEntryCount());
+        DrawText(JournalCount, FLinearColor::White, 32.0f, 92.0f, Font, 0.85f, false);
+
+        const FText LatestTitle = Journal->GetLatestEntryTitle();
+        if (!LatestTitle.IsEmpty())
+        {
+            DrawText(FString::Printf(TEXT("LATEST: %s"), *LatestTitle.ToString()),
+                FLinearColor::White, 32.0f, 120.0f, Font, 0.8f, false);
+        }
+    }
+
+    DrawText(TEXT("F5  SAVE       F9  LOAD"), FLinearColor::White,
+        Canvas->ClipX - 250.0f, Canvas->ClipY - 38.0f, Font, 0.75f, false);
 }

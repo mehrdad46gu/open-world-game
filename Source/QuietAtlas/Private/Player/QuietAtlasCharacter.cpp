@@ -6,13 +6,13 @@
 #include "GameFramework/Controller.h"
 #include "Components/InputComponent.h"
 #include "Interaction/PlayerInteractionComponent.h"
+#include "Journal/FieldJournalComponent.h"
 #include "PhysicsEngine/PhysicsHandleComponent.h"
 #include "Save/PlayerSaveComponent.h"
 
 AQuietAtlasCharacter::AQuietAtlasCharacter()
 {
     PrimaryActorTick.bCanEverTick = false;
-
     bUseControllerRotationPitch = false;
     bUseControllerRotationYaw = false;
     bUseControllerRotationRoll = false;
@@ -35,6 +35,7 @@ AQuietAtlasCharacter::AQuietAtlasCharacter()
     PhysicsHandle = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("PhysicsHandle"));
     InteractionComponent = CreateDefaultSubobject<UPlayerInteractionComponent>(TEXT("InteractionComponent"));
     SaveComponent = CreateDefaultSubobject<UPlayerSaveComponent>(TEXT("SaveComponent"));
+    JournalComponent = CreateDefaultSubobject<UFieldJournalComponent>(TEXT("FieldJournalComponent"));
 }
 
 void AQuietAtlasCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -51,25 +52,16 @@ void AQuietAtlasCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
 
     if (IsValid(InteractionComponent))
     {
-        PlayerInputComponent->BindAction(
-            TEXT("Interact"),
-            IE_Pressed,
-            InteractionComponent,
-            &UPlayerInteractionComponent::TryInteract);
+        PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed,
+            InteractionComponent, &UPlayerInteractionComponent::TryInteract);
     }
 
     if (IsValid(SaveComponent))
     {
-        PlayerInputComponent->BindAction(
-            TEXT("SaveGame"),
-            IE_Pressed,
-            SaveComponent,
-            &UPlayerSaveComponent::SaveFromInput);
-        PlayerInputComponent->BindAction(
-            TEXT("LoadGame"),
-            IE_Pressed,
-            SaveComponent,
-            &UPlayerSaveComponent::LoadFromInput);
+        PlayerInputComponent->BindAction(TEXT("SaveGame"), IE_Pressed,
+            SaveComponent, &UPlayerSaveComponent::SaveFromInput);
+        PlayerInputComponent->BindAction(TEXT("LoadGame"), IE_Pressed,
+            SaveComponent, &UPlayerSaveComponent::LoadFromInput);
     }
 }
 
@@ -79,7 +71,6 @@ void AQuietAtlasCharacter::MoveForward(float Value)
     {
         return;
     }
-
     const FRotator ControlRotation(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
     AddMovementInput(FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::X), Value);
 }
@@ -90,7 +81,6 @@ void AQuietAtlasCharacter::MoveRight(float Value)
     {
         return;
     }
-
     const FRotator ControlRotation(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
     AddMovementInput(FRotationMatrix(ControlRotation).GetUnitAxis(EAxis::Y), Value);
 }

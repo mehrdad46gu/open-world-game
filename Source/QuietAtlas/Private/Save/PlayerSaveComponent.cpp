@@ -5,6 +5,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PawnMovementComponent.h"
 #include "Interaction/PlayerInteractionComponent.h"
+#include "Journal/FieldJournalComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Save/QuietAtlasSaveGame.h"
 
@@ -37,6 +38,7 @@ void UPlayerSaveComponent::BeginPlay()
     if (AActor* Owner = GetOwner())
     {
         ConditionComponent = Owner->FindComponentByClass<UCharacterConditionComponent>();
+        JournalComponent = Owner->FindComponentByClass<UFieldJournalComponent>();
         InteractionComponent = Owner->FindComponentByClass<UPlayerInteractionComponent>();
     }
 }
@@ -57,7 +59,8 @@ bool UPlayerSaveComponent::SaveToSlot()
     AActor* Owner = GetOwner();
     APawn* OwnerPawn = Cast<APawn>(Owner);
 
-    if (!IsValid(Owner) || !IsValid(OwnerPawn) || !IsValid(ConditionComponent) || SlotName.IsNone())
+    if (!IsValid(Owner) || !IsValid(OwnerPawn)
+        || !IsValid(ConditionComponent) || !IsValid(JournalComponent) || SlotName.IsNone())
     {
         CompleteOperation(false, NSLOCTEXT("QuietAtlas", "SaveUnavailable", "Save failed: player or save data is unavailable."));
         return false;
@@ -91,6 +94,7 @@ bool UPlayerSaveComponent::SaveToSlot()
     }
 
     SaveObject->CharacterConditionData = ConditionComponent->ExportSaveData();
+    SaveObject->JournalData = JournalComponent->ExportSaveData();
     SaveObject->SavedAtUtc = FDateTime::UtcNow();
 
     const bool bSaved = UGameplayStatics::SaveGameToSlot(
@@ -112,7 +116,8 @@ bool UPlayerSaveComponent::LoadFromSlot()
     AActor* Owner = GetOwner();
     APawn* OwnerPawn = Cast<APawn>(Owner);
 
-    if (!IsValid(Owner) || !IsValid(OwnerPawn) || !IsValid(ConditionComponent) || SlotName.IsNone())
+    if (!IsValid(Owner) || !IsValid(OwnerPawn)
+        || !IsValid(ConditionComponent) || !IsValid(JournalComponent) || SlotName.IsNone())
     {
         CompleteOperation(false, NSLOCTEXT("QuietAtlas", "LoadUnavailable", "Load failed: player or save data is unavailable."));
         return false;
@@ -135,11 +140,19 @@ bool UPlayerSaveComponent::LoadFromSlot()
 
     if (SaveObject->SaveVersion != UQuietAtlasSaveGame::CurrentSaveVersion
         || SaveObject->CharacterConditionData.SchemaVersion != 1
+        || SaveObject->JournalData.SchemaVersion != 1
         || !IsFiniteVector(SaveObject->PlayerLocation)
         || !IsFiniteRotator(SaveObject->PlayerActorRotation)
         || !IsFiniteRotator(SaveObject->PlayerControlRotation))
     {
         CompleteOperation(false, NSLOCTEXT("QuietAtlas", "SaveInvalid", "Load failed: save version or data is invalid."));
+        return false;
+    }
+
+    if (!ConditionComponent->ImportSaveData(SaveObject->CharacterConditionData)
+        || !JournalComponent->ImportSaveData(SaveObject->JournalData))
+    {
+        CompleteOperation(false, NSLOCTEXT("QuietAtlas", "RestoreDataFailed", "Load failed: player data could not be restored."));
         return false;
     }
 
@@ -151,12 +164,6 @@ bool UPlayerSaveComponent::LoadFromSlot()
         ETeleportType::TeleportPhysics))
     {
         CompleteOperation(false, NSLOCTEXT("QuietAtlas", "RestorePositionFailed", "Load failed: player position could not be restored."));
-        return false;
-    }
-
-    if (!ConditionComponent->ImportSaveData(SaveObject->CharacterConditionData))
-    {
-        CompleteOperation(false, NSLOCTEXT("QuietAtlas", "RestoreConditionFailed", "Load failed: character state could not be restored."));
         return false;
     }
 
@@ -178,7 +185,6 @@ bool UPlayerSaveComponent::LoadFromSlot()
     CompleteOperation(true, NSLOCTEXT("QuietAtlas", "LoadSucceeded", "Game loaded."));
     return true;
 }
-
 
 void UPlayerSaveComponent::SaveFromInput()
 {

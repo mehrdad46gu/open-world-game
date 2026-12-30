@@ -9,9 +9,10 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
     FText, Message);
 
 class UCharacterConditionComponent;
+class UFieldJournalComponent;
 class UPlayerInteractionComponent;
 
-/** Local single-player save/load for position, view direction, and body condition. */
+/** Local single-player save/load for position, view direction, body condition, and field discoveries. */
 UCLASS(ClassGroup = (Player), meta = (BlueprintSpawnableComponent))
 class QUIETATLAS_API UPlayerSaveComponent : public UActorComponent
 {
@@ -29,7 +30,6 @@ public:
     UFUNCTION(BlueprintPure, Category = "Save")
     bool HasSaveData() const;
 
-    // Void wrappers are used by legacy input bindings.
     void SaveFromInput();
     void LoadFromInput();
 
@@ -48,6 +48,9 @@ protected:
 private:
     UPROPERTY(Transient)
     TObjectPtr<UCharacterConditionComponent> ConditionComponent;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UFieldJournalComponent> JournalComponent;
 
     UPROPERTY(Transient)
     TObjectPtr<UPlayerInteractionComponent> InteractionComponent;
