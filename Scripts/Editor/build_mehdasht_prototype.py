@@ -65,7 +65,7 @@ def make_solid_material(asset_tools, name, color, roughness=0.85):
     return material
 
 
-def spawn_mesh(actor_system, mesh, location, scale, material, label, rotation=None):
+def spawn_mesh(actor_system, mesh, location, scale, material, label, rotation=None, collision=True):
     if rotation is None:
         rotation = unreal.Rotator(0.0, 0.0, 0.0)
 
@@ -80,6 +80,8 @@ def spawn_mesh(actor_system, mesh, location, scale, material, label, rotation=No
     component = actor.static_mesh_component
     component.set_static_mesh(mesh)
     component.set_material(0, material)
+    if not collision:
+        component.set_collision_profile_name("NoCollision")
     actor.set_actor_scale3d(unreal.Vector(scale[0], scale[1], scale[2]))
     actor.set_actor_label(label)
     return actor
@@ -168,7 +170,7 @@ def build_level():
     )
     spawn_mesh(
         actor_system, cube, (0.0, 0.0, -3.5), (4.4, 65.0, 0.025),
-        water, "Mehdasht - River"
+        water, "Mehdasht - River", collision=False
     )
 
     # A simple wooden footbridge across the river.
@@ -181,7 +183,7 @@ def build_level():
     for side in (-1.0, 1.0):
         spawn_mesh(
             actor_system, cube, (0.0, 420.0 + side * 155.0, 50.0),
-            (7.4, 0.12, 0.12), wood, "Bridge - Side Rail"
+            (15.4, 0.12, 0.12), wood, "Bridge - Side Rail"
         )
         for x in (-650.0, 0.0, 650.0):
             spawn_mesh(
@@ -207,6 +209,8 @@ def build_level():
             y = rng.uniform(-3000.0, 3000.0)
             if abs(y - 420.0) < 500.0 and abs(x) < 1900.0:
                 x = side * 2300.0
+            if abs(x - 1450.0) < 600.0 and abs(y - 1450.0) < 600.0:
+                continue
             tree_index += 1
             spawn_mesh(
                 actor_system, cylinder, (x, y, 130.0),
@@ -214,11 +218,13 @@ def build_level():
             )
             spawn_mesh(
                 actor_system, sphere, (x, y, 300.0),
-                (2.8, 2.8, 3.4), foliage, "Forest - Canopy %02d" % tree_index
+                (2.8, 2.8, 3.4), foliage, "Forest - Canopy %02d" % tree_index,
+                collision=False
             )
             spawn_mesh(
                 actor_system, sphere, (x + 80.0, y + 35.0, 420.0),
-                (1.9, 1.9, 2.0), foliage, "Forest - Upper Canopy %02d" % tree_index
+                (1.9, 1.9, 2.0), foliage, "Forest - Upper Canopy %02d" % tree_index,
+                collision=False
             )
 
     # A small cabin blockout for the first settlement.
