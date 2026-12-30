@@ -274,6 +274,17 @@ def tint_object(obj: bpy.types.Object, color, factor: float = 0.34) -> None:
             tint_material(slot.material, color, factor)
 
 
+
+def assign_single_material(obj: bpy.types.Object, material: bpy.types.Material) -> None:
+    """Replace imported cloth materials with project-owned PBR fabric/leather."""
+    if obj is None or obj.type != "MESH" or material is None:
+        return
+    obj.data.materials.clear()
+    obj.data.materials.append(material)
+    for polygon in obj.data.polygons:
+        polygon.material_index = 0
+
+
 def link_to_character_collection(obj: bpy.types.Object, collection: bpy.types.Collection) -> None:
     for old_collection in list(obj.users_collection):
         old_collection.objects.unlink(obj)
@@ -331,6 +342,12 @@ def torso_weights(z: float, x: float) -> dict[str, float]:
 
 
 def make_coat(armature, collection, palette):
+    pelvis_bone = armature.data.bones.get("pelvis")
+    require(pelvis_bone is not None, "Game-engine rig has no pelvis bone")
+    pelvis_z = float(pelvis_bone.head_local.z)
+
+    # Torso values below are expressed relative to the pelvis bone. The actual
+    # armature-space height is added only when writing mesh vertices.
     vertices, faces, weights = [], [], []
     rings = [
         (0.585, 0.185, 0.128), (0.505, 0.205, 0.132),
@@ -338,18 +355,23 @@ def make_coat(armature, collection, palette):
         (0.155, 0.183, 0.112), (0.025, 0.207, 0.126),
         (-0.115, 0.228, 0.137), (-0.285, 0.245, 0.142),
     ]
-    angle_count = 64
+    angle_count = 72
     angles = [2.0 * math.pi * i / angle_count for i in range(angle_count)]
-    valid = [a for a in angles if not (abs(((a - 1.5 * math.pi + math.pi) % (2 * math.pi)) - math.pi) < 0.29)]
+    # Open the coat at the character's front (-Y), leaving room for the lapels.
+    valid = [
+        a for a in angles
+        if abs(((a - 1.5 * math.pi + math.pi) % (2.0 * math.pi)) - math.pi) >= 0.34
+    ]
     ring_starts = []
     for z, rx, ry in rings:
         start = len(vertices)
         ring_starts.append(start)
         for angle in valid:
             x = rx * math.cos(angle)
-            y = ry * math.sin(angle) - 0.004
-            vertices.append((x, y, z))
+            y = ry * math.sin(angle) - 0.006
+            vertices.append((x, y, pelvis_z + z))
             weights.append(torso_weights(z, x))
+
     for ring_index in range(len(rings) - 1):
         upper_start = ring_starts[ring_index]
         lower_start = ring_starts[ring_index + 1]
@@ -358,77 +380,204 @@ def make_coat(armature, collection, palette):
             angle_gap = (valid[next_j] - valid[j]) % (2.0 * math.pi)
             if angle_gap > (2.0 * math.pi / angle_count) * 1.8:
                 continue
-            faces.append((upper_start + j, upper_start + next_j, lower_start + next_j, lower_start + j))
+            faces.append((
+                upper_start + j,
+                upper_start + next_j,
+                lower_start + next_j,
+                lower_start + j,
+            ))
 
-    bone_specs = {
-        "l": (((0.1700, -0.0193, 0.5021), (0.3314, -0.0201, 0.3215), 0.074, 0.061, "upperarm_l"),
-              ((0.3314, -0.0201, 0.3215), (0.4533, -0.1833, 0.1973), 0.061, 0.044, "lowerarm_l")),
-        "r": (((-0.1700, -0.0193, 0.5021), (-0.3314, -0.0201, 0.3215), 0.074, 0.061, "upperarm_r"),
-              ((-0.3314, -0.0201, 0.3215), (-0.4533, -0.1833, 0.1973), 0.061, 0.044, "lowerarm_r")),
-    }
-    for _side, segments in bone_specs.items():
-        for start, end, r0, r1, bone_name in segments:
-            start_v = len(vertices)
-            a, b = Vector(start), Vector(end)
-            axis = (b - a).normalized()
+    # Build sleeves from the real game-engine arm bones instead of guessed
+    # positions. This keeps them aligned if the base mesh proportions change.
+    sleeve_specs = (
+        ("upperarm_l", 0.060, 0.050),
+        ("lowerarm_l", 0.050, 0.036),
+        ("upperarm_r", 0.060, 0.050),
+        ("lowerarm_r", 0.050, 0.036),
+    )
+    for bone_name, radius_start, radius_end in sleeve_specs:
+        bone = armature.data.bones.get(bone_name)
+        require(bone is not None, f"Game-engine rig is missing {bone_name}")
+        a = Vector(bone.head_local)
+        b = Vector(bone.tail_local)
+        axis = b - a
+        require(axis.length > 0.001, f"Invalid arm bone length: {bone_name}")
+        axis.normalize()
+
+        reference = Vector((0.0, 0.0, 1.0))
+        if abs(axis.dot(reference)) > 0.92:
             reference = Vector((0.0, 1.0, 0.0))
-            if abs(axis.dot(reference)) > 0.92:
-                reference = Vector((1.0, 0.0, 0.0))
-            u = axis.cross(reference).normalized()
-            v = axis.cross(u).normalized()
-            steps, sides = 8, 16
-            for step in range(steps + 1):
-                t = step / steps
-                center = a.lerp(b, t)
-                radius = r0 * (1.0 - t) + r1 * t
-                for j in range(sides):
-                    angle = 2.0 * math.pi * j / sides
-                    p = center + radius * (math.cos(angle) * u + math.sin(angle) * v)
-                    vertices.append(tuple(p))
-                    weights.append({bone_name: 1.0})
-            for step in range(steps):
-                for j in range(sides):
-                    nj = (j + 1) % sides
-                    base = start_v + step * sides
-                    nxt = start_v + (step + 1) * sides
-                    faces.append((base + j, base + nj, nxt + nj, nxt + j))
+        u = axis.cross(reference).normalized()
+        v = axis.cross(u).normalized()
 
-    coat_material = create_material("M_Elian_Coat_ForestWool", palette["coat"], 0.78, 0.0, 175.0, 0.12)
-    coat = armature_mesh_object("Elian_Coat_Main", vertices, faces, armature, collection, coat_material)
+        start_v = len(vertices)
+        steps, sides = 10, 20
+        for step in range(steps + 1):
+            t = step / steps
+            center = a.lerp(b, t)
+            radius = radius_start * (1.0 - t) + radius_end * t
+            for j in range(sides):
+                angle = 2.0 * math.pi * j / sides
+                point = center + radius * (math.cos(angle) * u + math.sin(angle) * v)
+                vertices.append(tuple(point))
+                weights.append({bone_name: 1.0})
+
+        for step in range(steps):
+            for j in range(sides):
+                nj = (j + 1) % sides
+                base = start_v + step * sides
+                nxt = start_v + (step + 1) * sides
+                faces.append((base + j, base + nj, nxt + nj, nxt + j))
+
+        # Close sleeve ends so no hollow tube openings are visible.
+        faces.append(tuple(start_v + j for j in reversed(range(sides))))
+        end_start = start_v + steps * sides
+        faces.append(tuple(end_start + j for j in range(sides)))
+
+    coat_material = create_material(
+        "M_Elian_Coat_ForestWool",
+        palette["coat"],
+        roughness=0.86,
+        metallic=0.0,
+        noise_scale=235.0,
+        bump_strength=0.12,
+    )
+    coat = armature_mesh_object(
+        "Elian_Coat_Main", vertices, faces, armature, collection, coat_material
+    )
     set_vertex_weights(coat, weights)
     solidify = coat.modifiers.new("Coat_Cloth_Thickness", "SOLIDIFY")
-    solidify.thickness = 0.006
+    solidify.thickness = 0.005
     bevel = coat.modifiers.new("Coat_Edge_Softening", "BEVEL")
-    bevel.width = 0.003
+    bevel.width = 0.0025
     bevel.segments = 2
 
+    # Brown leather front facings sit on -Y, the visible front of the character.
     trim_vertices, trim_faces, trim_weights = [], [], []
     trim_levels = [
-        (0.525, 0.022, 0.132), (0.425, 0.025, 0.123),
-        (0.285, 0.028, 0.115), (0.145, 0.033, 0.116),
-        (0.005, 0.038, 0.129), (-0.145, 0.043, 0.139),
-        (-0.265, 0.047, 0.145),
+        (0.525, 0.022, -0.137), (0.425, 0.025, -0.132),
+        (0.285, 0.028, -0.126), (0.145, 0.033, -0.127),
+        (0.005, 0.038, -0.139), (-0.145, 0.043, -0.149),
+        (-0.265, 0.047, -0.154),
     ]
     for side in (-1.0, 1.0):
         start = len(trim_vertices)
         for z, x_abs, y in trim_levels:
             x = side * x_abs
-            trim_vertices.extend([(x - side * 0.012, y, z), (x + side * 0.012, y - 0.002, z)])
+            trim_vertices.extend([
+                (x - side * 0.012, y, pelvis_z + z),
+                (x + side * 0.012, y - 0.002, pelvis_z + z),
+            ])
             trim_weights.extend([torso_weights(z, x), torso_weights(z, x)])
         for i in range(len(trim_levels) - 1):
             b = start + i * 2
             trim_faces.append((b, b + 1, b + 3, b + 2))
-    trim_material = create_material("M_Elian_Coat_LeatherFacing", palette["coat_trim"], 0.68, 0.0, 210.0, 0.08)
-    trim = armature_mesh_object("Elian_Coat_FrontFacings", trim_vertices, trim_faces, armature, collection, trim_material)
+
+    trim_material = create_material(
+        "M_Elian_Coat_LeatherFacing",
+        palette["coat_trim"],
+        0.70,
+        0.0,
+        190.0,
+        0.09,
+    )
+    trim = armature_mesh_object(
+        "Elian_Coat_FrontFacings",
+        trim_vertices,
+        trim_faces,
+        armature,
+        collection,
+        trim_material,
+    )
     set_vertex_weights(trim, trim_weights)
     trim_solid = trim.modifiers.new("Facing_Thickness", "SOLIDIFY")
-    trim_solid.thickness = 0.0035
+    trim_solid.thickness = 0.004
     trim_bevel = trim.modifiers.new("Facing_Edges", "BEVEL")
     trim_bevel.width = 0.002
     trim_bevel.segments = 2
+
+    # Layered lapels make the garment read as a tailored field coat.
+    lapel_vertices, lapel_faces, lapel_weights = [], [], []
+    for side in (-1.0, 1.0):
+        start = len(lapel_vertices)
+        panel = [
+            (side * 0.055, -0.144, 0.575),
+            (side * 0.112, -0.141, 0.535),
+            (side * 0.070, -0.151, 0.455),
+            (side * 0.018, -0.154, 0.385),
+        ]
+        for x, y, z in panel:
+            lapel_vertices.append((x, y, pelvis_z + z))
+            lapel_weights.append(torso_weights(z, x))
+        lapel_faces.extend([
+            (start, start + 1, start + 2),
+            (start, start + 2, start + 3),
+        ])
+
+    lapel_material = create_material(
+        "M_Elian_Coat_Lapels",
+        palette["coat_trim"],
+        0.72,
+        0.0,
+        180.0,
+        0.08,
+    )
+    lapels = armature_mesh_object(
+        "Elian_Coat_Lapels",
+        lapel_vertices,
+        lapel_faces,
+        armature,
+        collection,
+        lapel_material,
+    )
+    set_vertex_weights(lapels, lapel_weights)
+    lapel_solid = lapels.modifiers.new("Lapels_Thickness", "SOLIDIFY")
+    lapel_solid.thickness = 0.004
+    lapel_bevel = lapels.modifiers.new("Lapels_Edges", "BEVEL")
+    lapel_bevel.width = 0.002
+    lapel_bevel.segments = 2
+
+    # Functional-looking front pockets and restrained brass closures.
+    for side in (-1.0, 1.0):
+        make_weighted_box(
+            f"Elian_Coat_Pocket_{'L' if side < 0 else 'R'}",
+            (side * 0.125, -0.146, pelvis_z - 0.115),
+            (0.092, 0.012, 0.078),
+            armature,
+            collection,
+            trim_material,
+            "pelvis",
+            0.006,
+        )
+        make_weighted_box(
+            f"Elian_Coat_PocketFlap_{'L' if side < 0 else 'R'}",
+            (side * 0.125, -0.155, pelvis_z - 0.075),
+            (0.096, 0.010, 0.020),
+            armature,
+            collection,
+            lapel_material,
+            "pelvis",
+            0.004,
+        )
+
+    brass = create_material(
+        "M_Elian_Coat_BrassButtons", palette["brass"], 0.3, 0.65, 90.0, 0.02
+    )
+    for index, z in enumerate((0.315, 0.235, 0.155, 0.075)):
+        button = make_cylinder_prop(
+            f"Elian_Coat_Button_{index + 1}",
+            (0.052, -0.158, pelvis_z + z),
+            0.009,
+            0.004,
+            armature,
+            collection,
+            brass,
+            "spine_02",
+            20,
+        )
+        button.rotation_euler[0] = math.radians(90.0)
+
     return coat
-
-
 def make_weighted_box(name, center, size, armature, collection, material, group_name="pelvis", bevel_width=0.012):
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=center)
     obj = bpy.context.object
@@ -472,44 +621,139 @@ def make_cylinder_prop(name, location, radius, depth, armature, collection, mate
 
 
 def make_field_gear(armature, collection, palette):
-    leather = create_material("M_Elian_Leather_Oiled", palette["leather"], 0.72, 0.0, 230.0, 0.16)
-    leather_trim = create_material("M_Elian_Leather_Trim", palette["coat_trim"], 0.66, 0.0, 180.0, 0.12)
-    brass = create_material("M_Elian_Brass", palette["brass"], 0.28, 0.72, 85.0, 0.025)
-    paper = create_material("M_Elian_FieldPaper", palette["paper"], 0.84, 0.0, 320.0, 0.035)
+    pelvis_bone = armature.data.bones.get("pelvis")
+    require(pelvis_bone is not None, "Game-engine rig has no pelvis bone")
+    pelvis_z = float(pelvis_bone.head_local.z)
 
-    bag = make_weighted_box("Elian_FieldSatchel_Body", (0.235, 0.135, 0.105), (0.185, 0.105, 0.235), armature, collection, leather, "pelvis", 0.018)
-    flap = make_weighted_box("Elian_FieldSatchel_Flap", (0.235, 0.078, 0.182), (0.175, 0.026, 0.073), armature, collection, leather_trim, "pelvis", 0.010)
-    buckle = make_weighted_box("Elian_Satchel_Buckle", (0.235, 0.061, 0.182), (0.036, 0.012, 0.028), armature, collection, brass, "pelvis", 0.004)
-    journal = make_weighted_box("Elian_FieldJournal_Cover", (0.336, 0.117, 0.105), (0.085, 0.026, 0.118), armature, collection, leather_trim, "pelvis", 0.007)
-    pages = make_weighted_box("Elian_FieldJournal_Pages", (0.336, 0.099, 0.105), (0.075, 0.010, 0.108), armature, collection, paper, "pelvis", 0.004)
-    spine = make_weighted_box("Elian_FieldJournal_Spine", (0.293, 0.099, 0.105), (0.010, 0.013, 0.118), armature, collection, leather, "pelvis", 0.003)
+    def at_pelvis_height(x, y, relative_z):
+        return (x, y, pelvis_z + relative_z)
 
-    compass = make_cylinder_prop("Elian_Compass_Bezel", (0.235, 0.054, 0.254), 0.034, 0.012, armature, collection, brass)
-    face = make_cylinder_prop("Elian_Compass_Dial", (0.235, 0.046, 0.254), 0.027, 0.006, armature, collection, paper)
-    needle_mat = create_material("M_Elian_CompassNeedle", (0.30, 0.13, 0.055, 1.0), 0.4, 0.25, 100.0, 0.01)
-    needle = make_weighted_box("Elian_Compass_Needle", (0.235, 0.039, 0.254), (0.004, 0.003, 0.040), armature, collection, needle_mat, "pelvis", 0.001)
+    leather = create_material(
+        "M_Elian_Leather_Oiled", palette["leather"], 0.72, 0.0, 230.0, 0.16
+    )
+    leather_trim = create_material(
+        "M_Elian_Leather_Trim", palette["coat_trim"], 0.66, 0.0, 180.0, 0.12
+    )
+    brass = create_material(
+        "M_Elian_Brass", palette["brass"], 0.28, 0.72, 85.0, 0.025
+    )
+    paper = create_material(
+        "M_Elian_FieldPaper", palette["paper"], 0.84, 0.0, 320.0, 0.035
+    )
+
+    # Compact satchel sits beside the pelvis instead of near the feet.
+    bag = make_weighted_box(
+        "Elian_FieldSatchel_Body",
+        at_pelvis_height(0.235, 0.135, 0.105),
+        (0.185, 0.105, 0.235),
+        armature, collection, leather, "pelvis", 0.018
+    )
+    flap = make_weighted_box(
+        "Elian_FieldSatchel_Flap",
+        at_pelvis_height(0.235, 0.078, 0.182),
+        (0.175, 0.026, 0.073),
+        armature, collection, leather_trim, "pelvis", 0.010
+    )
+    buckle = make_weighted_box(
+        "Elian_Satchel_Buckle",
+        at_pelvis_height(0.235, 0.061, 0.182),
+        (0.036, 0.012, 0.028),
+        armature, collection, brass, "pelvis", 0.004
+    )
+
+    # The field journal is secured to the satchel's outer side at hip height.
+    journal = make_weighted_box(
+        "Elian_FieldJournal_Cover",
+        at_pelvis_height(0.336, 0.117, 0.105),
+        (0.085, 0.026, 0.118),
+        armature, collection, leather_trim, "pelvis", 0.007
+    )
+    pages = make_weighted_box(
+        "Elian_FieldJournal_Pages",
+        at_pelvis_height(0.336, 0.099, 0.105),
+        (0.075, 0.010, 0.108),
+        armature, collection, paper, "pelvis", 0.004
+    )
+    spine = make_weighted_box(
+        "Elian_FieldJournal_Spine",
+        at_pelvis_height(0.293, 0.099, 0.105),
+        (0.010, 0.013, 0.118),
+        armature, collection, leather, "pelvis", 0.003
+    )
+
+    # Brass compass faces outward from the front shoulder strap.
+    compass_location = at_pelvis_height(0.165, -0.153, 0.315)
+    compass = make_cylinder_prop(
+        "Elian_Compass_Bezel",
+        compass_location, 0.034, 0.012,
+        armature, collection, brass, "spine_02"
+    )
+    compass.rotation_euler[0] = math.radians(90.0)
+    face_location = at_pelvis_height(0.165, -0.161, 0.315)
+    face = make_cylinder_prop(
+        "Elian_Compass_Dial",
+        face_location, 0.027, 0.006,
+        armature, collection, paper, "spine_02"
+    )
+    face.rotation_euler[0] = math.radians(90.0)
+    needle_mat = create_material(
+        "M_Elian_CompassNeedle",
+        (0.30, 0.13, 0.055, 1.0),
+        0.4,
+        0.25,
+        100.0,
+        0.01,
+    )
+    needle = make_weighted_box(
+        "Elian_Compass_Needle",
+        at_pelvis_height(0.165, -0.166, 0.315),
+        (0.004, 0.003, 0.040),
+        armature, collection, needle_mat, "spine_02", 0.001
+    )
     needle.rotation_euler[1] = math.radians(24.0)
 
     strap_vertices, strap_faces, strap_weights = [], [], []
-    strap_path = [(-0.15, 0.145, 0.54), (-0.08, 0.157, 0.42), (0.02, 0.160, 0.30), (0.13, 0.154, 0.18), (0.23, 0.145, 0.09)]
+    strap_path = [
+        (-0.15, 0.145, 0.54),
+        (-0.08, 0.157, 0.42),
+        (0.02, 0.160, 0.30),
+        (0.13, 0.154, 0.18),
+        (0.23, 0.145, 0.09),
+    ]
     width = 0.025
-    for x, y, z in strap_path:
-        strap_vertices.extend([(x - width / 2, y, z), (x + width / 2, y, z)])
-        strap_weights.extend([torso_weights(z, x), torso_weights(z, x)])
+    for x, y, relative_z in strap_path:
+        z = pelvis_z + relative_z
+        strap_vertices.extend([
+            (x - width / 2, y, z),
+            (x + width / 2, y, z),
+        ])
+        strap_weights.extend([
+            torso_weights(relative_z, x),
+            torso_weights(relative_z, x),
+        ])
     for i in range(len(strap_path) - 1):
         b = i * 2
         strap_faces.append((b, b + 1, b + 3, b + 2))
-    strap_mat = create_material("M_Elian_SatchelStrap", palette["leather"], 0.74, 0.0, 210.0, 0.13)
-    strap = armature_mesh_object("Elian_Satchel_BackStrap", strap_vertices, strap_faces, armature, collection, strap_mat)
+
+    strap_mat = create_material(
+        "M_Elian_SatchelStrap", palette["leather"], 0.74, 0.0, 210.0, 0.13
+    )
+    strap = armature_mesh_object(
+        "Elian_Satchel_BackStrap",
+        strap_vertices,
+        strap_faces,
+        armature,
+        collection,
+        strap_mat,
+    )
     set_vertex_weights(strap, strap_weights)
     solid = strap.modifiers.new("Strap_Thickness", "SOLIDIFY")
     solid.thickness = 0.006
     bevel = strap.modifiers.new("Strap_Edges", "BEVEL")
     bevel.width = 0.003
     bevel.segments = 2
+
     return [bag, flap, buckle, journal, pages, spine, compass, face, needle, strap]
-
-
 def create_studio():
     studio = bpy.data.collections.new("ELIAN_PREVIEW_STUDIO")
     bpy.context.scene.collection.children.link(studio)
@@ -576,6 +820,9 @@ def save_and_export(armature, character_collection, output_dir: Path):
     blend_path = output_dir / "ElianRaven_Character.blend"
     fbx_path = output_dir / "ElianRaven_Character.fbx"
     preview_path = output_dir / "ElianRaven_Preview.png"
+    preview_front = output_dir / "ElianRaven_Preview_Front.png"
+    preview_back = output_dir / "ElianRaven_Preview_Back.png"
+
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
     scene.render.resolution_x = 1440
@@ -584,16 +831,35 @@ def save_and_export(armature, character_collection, output_dir: Path):
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.film_transparent = False
-    scene.render.filepath = str(preview_path)
     scene.view_settings.view_transform = "AgX"
     scene.render.image_settings.color_depth = "8"
     if scene.world:
         scene.world.color = (0.035, 0.045, 0.04)
 
+    camera = bpy.data.objects.get("Elian_Preview_Camera")
+    require(camera is not None and camera.type == "CAMERA", "Preview camera is missing")
+    camera_data = camera.data
+    camera_data.lens = 52.0
+
+    # Keep one canonical three-quarter image for clients and produce extra
+    # orthogonal views so clothing placement can be checked before approval.
+    target = Vector((0.0, 0.0, 0.88))
+    views = [
+        ("front", Vector((0.0, -4.65, 1.12)), preview_front),
+        ("three_quarter", Vector((2.15, -4.25, 1.52)), preview_path),
+        ("back", Vector((0.0, 4.65, 1.12)), preview_back),
+    ]
+
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
     log(f"Saved Blender source: {blend_path}")
+
     try:
-        bpy.ops.render.render(write_still=True)
+        for view_name, location, output_path in views:
+            camera.location = location
+            camera.rotation_euler = (target - location).to_track_quat("-Z", "Y").to_euler()
+            scene.render.filepath = str(output_path)
+            log(f"Rendering character preview: {view_name}")
+            bpy.ops.render.render(write_still=True)
     except Exception as render_error:
         log(f"EEVEE preview failed; falling back to Workbench: {render_error}")
         scene.render.engine = "BLENDER_WORKBENCH"
@@ -601,9 +867,19 @@ def save_and_export(armature, character_collection, output_dir: Path):
         scene.display.shading.color_type = "MATERIAL"
         scene.display.shading.show_shadows = True
         scene.display.shading.show_cavity = True
-        bpy.ops.render.render(write_still=True)
-    require(preview_path.is_file() and preview_path.stat().st_size > 1024, "Preview render was not created")
-    log(f"Rendered preview: {preview_path}")
+        for view_name, location, output_path in views:
+            camera.location = location
+            camera.rotation_euler = (target - location).to_track_quat("-Z", "Y").to_euler()
+            scene.render.filepath = str(output_path)
+            log(f"Rendering Workbench preview: {view_name}")
+            bpy.ops.render.render(write_still=True)
+
+    for output_path in (preview_path, preview_front, preview_back):
+        require(
+            output_path.is_file() and output_path.stat().st_size > 1024,
+            f"Preview render was not created: {output_path.name}",
+        )
+        log(f"Rendered preview: {output_path}")
 
     bpy.ops.object.select_all(action="DESELECT")
     export_objects = []
@@ -631,7 +907,6 @@ def save_and_export(armature, character_collection, output_dir: Path):
     require(fbx_path.is_file() and fbx_path.stat().st_size > 1024, "FBX export was not created")
     log(f"Exported FBX: {fbx_path}")
     return blend_path, fbx_path, preview_path
-
 
 def main():
     started = time.time()
@@ -705,6 +980,24 @@ def main():
         ("clothes", "cortu_cargo_pants.mhclo", "Clothes", CHARACTER["palette"]["trousers"]),
         ("clothes", "toigo_ankle_boots_female.mhclo", "Clothes", CHARACTER["palette"]["leather"]),
     ]
+    clothing_materials = {
+        "sweater": create_material(
+            "M_Elian_Sweater_MutedOlive",
+            (0.105, 0.145, 0.108, 1.0),
+            0.88, 0.0, 260.0, 0.12,
+        ),
+        "trousers": create_material(
+            "M_Elian_Trousers_CharcoalEarth",
+            (0.075, 0.074, 0.064, 1.0),
+            0.90, 0.0, 210.0, 0.10,
+        ),
+        "boots": create_material(
+            "M_Elian_Boots_WornLeather",
+            (0.105, 0.052, 0.026, 1.0),
+            0.68, 0.0, 180.0, 0.12,
+        ),
+    }
+
     created_assets = [basemesh, armature]
     for subdir, filename, asset_type, tint in face_assets + clothing_assets:
         asset_path = resolve_asset(AssetService, filename, subdir, required=True)
@@ -737,9 +1030,16 @@ def main():
             import_weights=True,
         )
         if obj:
-            # Keep the brown eye material intact; tinting it would multiply its
-            # iris/sclera texture and make the eye color unnaturally dark.
-            if subdir != "eyes":
+            # Keep natural eye/hair/face materials; use project-owned PBR
+            # materials for clothing so the palette is deterministic.
+            if subdir == "clothes":
+                if "fisherman_sweater" in filename:
+                    assign_single_material(obj, clothing_materials["sweater"])
+                elif "cargo_pants" in filename:
+                    assign_single_material(obj, clothing_materials["trousers"])
+                elif "ankle_boots" in filename:
+                    assign_single_material(obj, clothing_materials["boots"])
+            elif subdir != "eyes":
                 tint_object(obj, tint, factor=0.26 if subdir in {"teeth", "tongue"} else 0.42)
             link_to_character_collection(obj, character_collection)
             created_assets.append(obj)
