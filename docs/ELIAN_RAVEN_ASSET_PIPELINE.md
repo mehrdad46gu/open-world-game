@@ -67,7 +67,7 @@ The manifest checks mesh count, required rig bones, and the presence of custom e
 
 ## Secondary hair rig and wind response
 
-The character builder adds a three-bone secondary ponytail chain named `hair_01`, `hair_02`, and `hair_03`, and transfers nearby ponytail vertex weights to that chain. The build manifest records the weighted vertex count.
+The character builder adds a three-bone secondary ponytail chain named `hair_01`, `hair_02`, and `hair_03`, and transfers nearby ponytail vertex weights to that chain. The build manifest records the weighted vertex count. The Blender validator and GitHub Actions workflow now fail unless all three hair bones are present and at least one ponytail vertex is actually weighted to the secondary chain.
 
 The world wind subsystem now provides slowly varying ambient wind, irregular short gusts, and manual weather override. The native AnimInstance exposes local wind direction, strength and gust strength. These are animation inputs, not a completed hair simulation: the Animation Blueprint still needs a secondary-motion node and tuning for inertia, damping, gravity and collision.
 
