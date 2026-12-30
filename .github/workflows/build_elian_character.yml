@@ -1,0 +1,95 @@
+name: Build Elian Raven 3D Character
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - foundation/project-setup
+    paths:
+      - 'Scripts/Blender/create_elian_raven.py'
+      - 'docs/ELIAN_RAVEN_ASSET_PIPELINE.md'
+      - '.github/workflows/build_elian_character.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-character:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out Quiet Atlas
+        uses: actions/checkout@v4
+
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl xz-utils git \
+            libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxi6 \
+            libxkbcommon0 libgl1 libegl1 libgl1-mesa-dri \
+            libsm6 libice6 libdbus-1-3 libfontconfig1
+
+      - name: Download Blender 4.5.17 LTS
+        run: |
+          mkdir -p "$RUNNER_TEMP/blender"
+          curl --fail --location --retry 4 --retry-delay 3 \
+            'https://download.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz' \
+            --output "$RUNNER_TEMP/blender/blender.tar.xz"
+          tar -xf "$RUNNER_TEMP/blender/blender.tar.xz" -C "$RUNNER_TEMP/blender"
+          echo "BLENDER_BIN=$RUNNER_TEMP/blender/blender-4.5.17-linux-x64/blender" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/blender/blender-4.5.17-linux-x64/blender" --background --factory-startup --python-expr \
+            'import bpy; print("BLENDER_VERSION=" + bpy.app.version_string)'
+
+      - name: Restore CC0 asset-pack cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/mpfb-asset-packs
+          key: ${{ runner.os }}-quiet-atlas-mpfb-cc0-packs-v1
+
+      - name: Fetch pinned MPFB source
+        run: |
+          git clone https://github.com/makehumancommunity/mpfb2.git "$RUNNER_TEMP/mpfb2"
+          git -C "$RUNNER_TEMP/mpfb2" checkout 33c2ef9af463d4e3c245026dfb5e27902584102c
+          test -f "$RUNNER_TEMP/mpfb2/src/mpfb/blender_manifest.toml"
+          mkdir -p "$HOME/.config/blender/4.5/extensions/user_default"
+          cp -a "$RUNNER_TEMP/mpfb2/src/mpfb" "$HOME/.config/blender/4.5/extensions/user_default/mpfb"
+          echo "MPFB_SOURCE_ROOT=$RUNNER_TEMP/mpfb2/src" >> "$GITHUB_ENV"
+
+      - name: Validate character builder syntax
+        run: python -m py_compile Scripts/Blender/create_elian_raven.py
+
+      - name: Build, render, and export Elian Raven
+        env:
+          QUIET_ATLAS_ROOT: ${{ github.workspace }}
+          ELIAN_OUTPUT_DIR: ${{ github.workspace }}/Build/ElianRaven
+          MPFB_ASSET_PACK_DIR: ${{ runner.temp }}/mpfb-asset-packs
+          MPFB_SOURCE_ROOT: ${{ runner.temp }}/mpfb2/src
+        run: |
+          mkdir -p "$ELIAN_OUTPUT_DIR"
+          "$BLENDER_BIN" --background --factory-startup --python-exit-code 1 \
+            --python Scripts/Blender/create_elian_raven.py
+
+      - name: Verify exported deliverables
+        run: |
+          test -s Build/ElianRaven/ElianRaven_Character.blend
+          test -s Build/ElianRaven/ElianRaven_Character.fbx
+          test -s Build/ElianRaven/ElianRaven_Preview.png
+          test -s Build/ElianRaven/ElianRaven_BuildManifest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('Build/ElianRaven/ElianRaven_BuildManifest.json')
+          data = json.loads(p.read_text(encoding='utf-8'))
+          assert data['character']['name'] == 'Elian Raven'
+          assert data['build']['validation']['armature_bone_count'] >= 30
+          print('Elian Raven export manifest: valid')
+          PY
+
+      - name: Upload Blender source, FBX, preview, and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: elian-raven-character-${{ github.run_number }}
+          path: Build/ElianRaven/
+          if-no-files-found: error
+          retention-days: 14
