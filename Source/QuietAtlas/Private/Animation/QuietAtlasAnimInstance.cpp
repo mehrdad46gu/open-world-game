@@ -39,14 +39,26 @@ void UQuietAtlasAnimInstance::NativeUpdateAnimation(const float DeltaSeconds)
     if (const UFootstepSurfaceComponent* GroundResponse = CachedCharacter->GetFootstepSurfaceComponent())
     {
         GaitStrideMultiplier = GroundResponse->GetStrideLengthMultiplier();
+        SurfaceMovementMultiplier = GroundResponse->GetMovementSpeedMultiplier();
         FootingStability = GroundResponse->GetFootingStability();
         MudAccumulation = GroundResponse->GetMudAccumulation();
+        MudWetness = GroundResponse->GetMudWetness();
+
+        // Shorter steps should not keep the same cadence. The ratio lowers
+        // animation playback rate without creating a sudden state transition.
+        GaitPlayRateMultiplier = FMath::Clamp(
+            SurfaceMovementMultiplier / FMath::Max(GaitStrideMultiplier, 0.15f),
+            0.55f,
+            1.15f);
     }
     else
     {
         GaitStrideMultiplier = 1.0f;
+        GaitPlayRateMultiplier = 1.0f;
+        SurfaceMovementMultiplier = 1.0f;
         FootingStability = 1.0f;
         MudAccumulation = 0.0f;
+        MudWetness = 0.0f;
     }
 
     if (const UWorld* World = CachedCharacter->GetWorld())
@@ -55,8 +67,27 @@ void UQuietAtlasAnimInstance::NativeUpdateAnimation(const float DeltaSeconds)
         {
             const FVector TargetDirection = CachedCharacter->GetActorTransform().InverseTransformVectorNoScale(
                 Wind->GetWindDirection()).GetSafeNormal();
-            WindDirectionLocal = FMath::VInterpTo(WindDirectionLocal, TargetDirection, DeltaSeconds, 3.2f).GetSafeNormal();
-            WindStrength = FMath::FInterpTo(WindStrength, Wind->GetWindStrength(), DeltaSeconds, 2.4f);
+            WindDirectionLocal = FMath::VInterpTo(
+                WindDirectionLocal,
+                TargetDirection,
+                DeltaSeconds,
+                3.2f).GetSafeNormal();
+            WindStrength = FMath::FInterpTo(
+                WindStrength,
+                Wind->GetWindStrength(),
+                DeltaSeconds,
+                2.4f);
+            WindGustStrength = FMath::FInterpTo(
+                WindGustStrength,
+                Wind->GetWindGustStrength(),
+                DeltaSeconds,
+                4.0f);
+        }
+        else
+        {
+            WindDirectionLocal = FVector::ZeroVector;
+            WindStrength = 0.0f;
+            WindGustStrength = 0.0f;
         }
     }
 
@@ -158,9 +189,13 @@ void UQuietAtlasAnimInstance::ResetAnimationData()
     AimPitch = 0.0f;
     StaminaFraction = 1.0f;
     GaitStrideMultiplier = 1.0f;
+    GaitPlayRateMultiplier = 1.0f;
+    SurfaceMovementMultiplier = 1.0f;
     FootingStability = 1.0f;
     MudAccumulation = 0.0f;
+    MudWetness = 0.0f;
     WindStrength = 0.0f;
+    WindGustStrength = 0.0f;
     WindDirectionLocal = FVector::ZeroVector;
 
     bShouldMove = false;
