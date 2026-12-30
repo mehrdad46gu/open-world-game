@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Animation/AnimNotifies/AnimNotify.h"
+#include "Animation/AnimNotifyQueue.h"
 #include "Environment/FootstepSurfaceComponent.h"
 #include "AnimNotify_QuietAtlasFootstep.generated.h"
 
