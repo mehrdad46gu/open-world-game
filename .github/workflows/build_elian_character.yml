@@ -45,7 +45,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/mpfb-asset-packs
-          key: ${{ runner.os }}-quiet-atlas-mpfb-cc0-packs-v1
+          key: ${{ runner.os }}-quiet-atlas-mpfb-cc0-packs-v2
+          restore-keys: |
+            ${{ runner.os }}-quiet-atlas-mpfb-cc0-packs-v1
 
       - name: Fetch pinned MPFB source
         run: |
