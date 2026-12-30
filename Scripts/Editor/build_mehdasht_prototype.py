@@ -158,11 +158,11 @@ def build_level():
 
     # Ground slab and a narrow river running through the valley.
     spawn_mesh(
-        actor_system, cube, (0.0, 0.0, -55.0), (80.0, 80.0, 0.5),
+        actor_system, cube, (0.0, 0.0, -30.0), (80.0, 80.0, 0.5),
         grass, "Mehdasht - Ground"
     )
     spawn_mesh(
-        actor_system, cube, (0.0, 0.0, -5.0), (4.4, 65.0, 0.025),
+        actor_system, cube, (0.0, 0.0, -3.5), (4.4, 65.0, 0.025),
         water, "Mehdasht - River"
     )
 
@@ -170,17 +170,17 @@ def build_level():
     for index in range(11):
         x = -700.0 + index * 140.0
         spawn_mesh(
-            actor_system, cube, (x, 420.0, 12.0), (0.68, 1.75, 0.12),
+            actor_system, cube, (x, 420.0, 1.0), (0.68, 1.75, 0.12),
             wood, "Bridge - Deck Plank %02d" % (index + 1)
         )
     for side in (-1.0, 1.0):
         spawn_mesh(
-            actor_system, cube, (0.0, 420.0 + side * 155.0, 85.0),
+            actor_system, cube, (0.0, 420.0 + side * 155.0, 50.0),
             (7.4, 0.12, 0.12), wood, "Bridge - Side Rail"
         )
         for x in (-650.0, 0.0, 650.0):
             spawn_mesh(
-                actor_system, cube, (x, 420.0 + side * 155.0, 55.0),
+                actor_system, cube, (x, 420.0 + side * 155.0, 25.0),
                 (0.12, 0.12, 0.75), wood, "Bridge - Rail Post"
             )
 
@@ -219,18 +219,18 @@ def build_level():
     # A small cabin blockout for the first settlement.
     cabin_x, cabin_y = 1450.0, 1450.0
     spawn_mesh(actor_system, cube, (cabin_x, cabin_y, -20.0), (5.0, 4.0, 0.18), wood, "Cabin - Floor")
-    spawn_mesh(actor_system, cube, (cabin_x - 240.0, cabin_y, 52.0), (0.2, 4.0, 1.25), wood, "Cabin - West Wall")
-    spawn_mesh(actor_system, cube, (cabin_x + 240.0, cabin_y, 145.0), (0.2, 4.0, 1.25), wood, "Cabin - East Wall")
-    spawn_mesh(actor_system, cube, (cabin_x, cabin_y - 185.0, 52.0), (5.0, 0.2, 1.25), wood, "Cabin - Back Wall")
-    spawn_mesh(actor_system, cube, (cabin_x - 155.0, cabin_y + 185.0, 52.0), (1.9, 0.2, 1.25), wood, "Cabin - Front Left")
-    spawn_mesh(actor_system, cube, (cabin_x + 155.0, cabin_y + 185.0, 145.0), (1.9, 0.2, 1.25), wood, "Cabin - Front Right")
-    spawn_mesh(actor_system, cube, (cabin_x, cabin_y, 124.0), (5.6, 4.5, 0.16), roof, "Cabin - Roof")
-    spawn_mesh(actor_system, cube, (cabin_x, cabin_y + 230.0, -4.0), (1.3, 0.9, 0.14), wood, "Cabin - Porch")
+    spawn_mesh(actor_system, cube, (cabin_x - 240.0, cabin_y, 62.5), (0.2, 4.0, 1.25), wood, "Cabin - West Wall")
+    spawn_mesh(actor_system, cube, (cabin_x + 240.0, cabin_y, 62.5), (0.2, 4.0, 1.25), wood, "Cabin - East Wall")
+    spawn_mesh(actor_system, cube, (cabin_x, cabin_y - 185.0, 62.5), (5.0, 0.2, 1.25), wood, "Cabin - Back Wall")
+    spawn_mesh(actor_system, cube, (cabin_x - 155.0, cabin_y + 185.0, 62.5), (1.9, 0.2, 1.25), wood, "Cabin - Front Left")
+    spawn_mesh(actor_system, cube, (cabin_x + 155.0, cabin_y + 185.0, 62.5), (1.9, 0.2, 1.25), wood, "Cabin - Front Right")
+    spawn_mesh(actor_system, cube, (cabin_x, cabin_y, 135.0), (5.6, 4.5, 0.16), roof, "Cabin - Roof")
+    spawn_mesh(actor_system, cube, (cabin_x, cabin_y + 230.0, 2.0), (1.3, 0.9, 0.14), wood, "Cabin - Porch")
 
     # A clear player start and a real physics-enabled interactable test object.
     player_start = actor_system.spawn_actor_from_class(
         unreal.PlayerStart,
-        unreal.Vector(-1350.0, 420.0, 66.0),
+        unreal.Vector(-1350.0, 420.0, 100.0),
         unreal.Rotator(0.0, 0.0, 0.0)
     )
     if not player_start:
@@ -245,7 +245,7 @@ def build_level():
 
     pickup = actor_system.spawn_actor_from_class(
         interactable_class,
-        unreal.Vector(-850.0, 420.0, 130.0),
+        unreal.Vector(-850.0, 420.0, 31.0),
         unreal.Rotator(0.0, 0.0, 0.0)
     )
     if not pickup:
@@ -266,7 +266,7 @@ def build_level():
         raise RuntimeError("QuietAtlasDiscoveryActor is unavailable; compile the C++ module and restart Editor.")
     discovery = actor_system.spawn_actor_from_class(
         discovery_class,
-        unreal.Vector(-360.0, 850.0, 32.5),
+        unreal.Vector(-360.0, 850.0, 57.5),
         unreal.Rotator(0.0, 180.0, 0.0)
     )
     if not discovery:

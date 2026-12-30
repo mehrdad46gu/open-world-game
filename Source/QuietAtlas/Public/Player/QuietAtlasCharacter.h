@@ -19,13 +19,26 @@ class QUIETATLAS_API AQuietAtlasCharacter : public ACharacter
 public:
     AQuietAtlasCharacter();
 
+    UFUNCTION(BlueprintPure, Category = "Character|Movement")
+    float GetStaminaFraction() const;
+
+    UFUNCTION(BlueprintPure, Category = "Character|Movement")
+    bool IsSprinting() const { return bIsSprinting; }
+
+    UFUNCTION(BlueprintPure, Category = "Character|Movement")
+    bool IsCrouchingForGameplay() const;
+
 protected:
+    virtual void Tick(float DeltaSeconds) override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
     void MoveForward(float Value);
     void MoveRight(float Value);
     void Turn(float Value);
     void LookUp(float Value);
+    void StartSprinting();
+    void StopSprinting();
+    void ToggleCrouch();
 
 private:
     UPROPERTY(VisibleAnywhere, Category = "Camera")
@@ -48,4 +61,48 @@ private:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Journal", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<UFieldJournalComponent> JournalComponent;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Character|Movement", meta = (ClampMin = "150.0", ClampMax = "600.0"))
+    float WalkSpeed = 360.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Character|Movement", meta = (ClampMin = "250.0", ClampMax = "900.0"))
+    float SprintSpeed = 640.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Character|Movement", meta = (ClampMin = "80.0", ClampMax = "300.0"))
+    float CrouchSpeed = 170.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Character|Movement", meta = (ClampMin = "20.0", ClampMax = "80.0"))
+    float CrouchedCapsuleHalfHeight = 55.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Character|Stamina", meta = (ClampMin = "10.0", ClampMax = "200.0"))
+    float MaximumStamina = 100.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Character|Stamina", meta = (ClampMin = "1.0", ClampMax = "80.0"))
+    float SprintStaminaCostPerSecond = 24.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Character|Stamina", meta = (ClampMin = "1.0", ClampMax = "60.0"))
+    float StaminaRecoveryPerSecond = 18.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Character|Stamina", meta = (ClampMin = "0.0", ClampMax = "3.0"))
+    float StaminaRecoveryDelay = 0.85f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ClampMin = "70.0", ClampMax = "100.0"))
+    float BaseCameraFOV = 82.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ClampMin = "75.0", ClampMax = "110.0"))
+    float SprintCameraFOV = 91.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Camera", meta = (ClampMin = "1.0", ClampMax = "20.0"))
+    float CameraFOVInterpSpeed = 8.0f;
+
+    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Character|Stamina", meta = (AllowPrivateAccess = "true"))
+    float CurrentStamina = 100.0f;
+
+    bool bSprintInputHeld = false;
+    bool bSprintExhausted = false;
+    bool bIsSprinting = false;
+    float LastSprintStoppedAt = -1000.0f;
+
+    void SetSprintingState(bool bNewSprinting);
+    void UpdateStamina(float DeltaSeconds);
 };
