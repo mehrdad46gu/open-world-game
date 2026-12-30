@@ -1,0 +1,30 @@
+name: Static validation
+
+on:
+  push:
+    branches:
+      - foundation/project-setup
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate Unreal Editor Python script syntax
+        run: python -m py_compile Scripts/Editor/build_mehdasht_prototype.py
+
+      - name: Validate Unreal project descriptor
+        run: python -c "import json; json.load(open('QuietAtlas.uproject', encoding='utf-8')); print('QuietAtlas.uproject: valid JSON')"
+
+      - name: Check whitespace errors
+        run: git diff --check
