@@ -32,6 +32,10 @@ public:
     UFUNCTION(BlueprintPure, Category = "Environment|Wind")
     float GetWindStrength() const { return WindStrength; }
 
+    /** Short-lived gust envelope, separate from the slower background wind. */
+    UFUNCTION(BlueprintPure, Category = "Environment|Wind")
+    float GetWindGustStrength() const { return WindGustStrength; }
+
     UFUNCTION(BlueprintPure, Category = "Environment|Wind")
     bool IsWindOverridden() const { return bManualOverride; }
 
@@ -42,8 +46,12 @@ private:
     UPROPERTY(Transient, BlueprintReadOnly, Category = "Environment|Wind", meta = (AllowPrivateAccess = "true"))
     float WindStrength = 0.12f;
 
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Environment|Wind", meta = (AllowPrivateAccess = "true"))
+    float WindGustStrength = 0.0f;
+
     FVector TargetWindDirection = FVector(1.0f, 0.0f, 0.0f);
     float TargetWindStrength = 0.12f;
+    float TargetWindGustStrength = 0.0f;
     float ElapsedTime = 0.0f;
     bool bManualOverride = false;
 };
