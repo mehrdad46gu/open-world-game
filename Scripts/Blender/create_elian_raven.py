@@ -593,7 +593,7 @@ def make_coat(armature, collection, palette):
     for side in (-1.0, 1.0):
         make_weighted_box(
             f"Elian_Coat_Pocket_{'L' if side < 0 else 'R'}",
-            (side * 0.125, -0.146, pelvis_z - 0.115),
+            (side * 0.125, -0.146, -0.059),
             (0.092, 0.012, 0.078),
             armature,
             collection,
@@ -603,7 +603,7 @@ def make_coat(armature, collection, palette):
         )
         make_weighted_box(
             f"Elian_Coat_PocketFlap_{'L' if side < 0 else 'R'}",
-            (side * 0.125, -0.155, pelvis_z - 0.075),
+            (side * 0.125, -0.155, -0.019),
             (0.096, 0.010, 0.020),
             armature,
             collection,
@@ -618,7 +618,7 @@ def make_coat(armature, collection, palette):
     for index, z in enumerate((0.285, 0.215, 0.145, 0.075)):
         button = make_cylinder_prop(
             f"Elian_Coat_Button_{index + 1}",
-            (0.052, -0.158, pelvis_z + z),
+            (0.052, -0.158, z),
             0.009,
             0.004,
             armature,
