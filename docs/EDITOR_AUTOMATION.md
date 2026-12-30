@@ -1,30 +1,9 @@
-# ساخت خودکار نقشه آزمایشی مه‌دشت
+# Mehdasht Graybox Level Builder
 
-## فایل سازنده
+The editor script creates a small test valley using Unreal basic meshes and editor-only Python APIs. It builds the ground, river, footbridge, cabin blockout, trees, rock boundaries, directional sun, Sky Light, Sky Atmosphere, height fog, player start, a physics crate, and an old river marker that can be recorded in the field journal.
 
-\`Scripts/Editor/build_mehdasht_prototype.py\`
+The directional light is enabled as an atmosphere sun using its documented setter. The Sky Light is made movable and recaptured once after the geometry and atmosphere are present; the script does not attempt to write read-only capture properties.
 
-اسکریپت داخل Unreal Editor اجرا می‌شود و این موارد را ایجاد می‌کند:
-- نقشه \`/Game/Maps/Mehdasht/Mehdasht_Prototype\`
-- سطح زمین، رودخانه، پل چوبی، کلبهٔ اولیه، تپه‌های سنگی و درختان ساده
-- نور جهت‌دار، Sky Light، Sky Atmosphere و مه ارتفاعی
-- Player Start
-- یک جعبهٔ فیزیکی از نوع \`AQuietAtlasInteractableActor\` برای آزمایش گرفتن و رهاکردن
+The scene is a layout and gameplay test, not final art. It still needs real landscape sculpting, Nanite-ready environment meshes where appropriate, foliage assets, water material, lighting calibration, sound, and performance measurements.
 
-متریال‌های سادهٔ آزمایشی نیز در مسیر \`/Game/World/Materials\` ساخته می‌شوند. این دارایی‌ها فقط برای Graybox هستند؛ جایگزین مدل، بافت، گیاه و نورپردازی نهایی نیستند.
-
-## پیش‌نیاز
-
-1. پروژه با Unreal Engine 5.9 باز شود.
-2. کامپایل C++ با موفقیت انجام شود تا کلاس‌های ماژول در Python قابل مشاهده باشند.
-3. افزونه‌های Python Script Plugin و Editor Scripting Utilities فعال باشند؛ در فایل پروژه فعال شده‌اند.
-
-## اجرا
-
-در Unreal Editor از مسیر **Tools → Execute Python Script** فایل سازنده را اجرا کن. اسکریپت یک نقشهٔ آزمایشی تازه می‌سازد و ذخیره می‌کند. اجرای دوباره، نقشهٔ آزمایشی موجود را بازسازی می‌کند؛ پیش از اجرا، تغییرات ذخیره‌نشدهٔ دیگر را ذخیره کن.
-
-پس از ساخته‌شدن نقشه، با Play می‌توان حرکت، هدف‌گیری شیء، کلید E، برداشتن و رهاکردن جعبه و کلیدهای F5/F9 را آزمایش کرد.
-
-## محدودیت اعتبارسنجی
-
-اسکریپت و مسیرهای دارایی بر اساس APIهای Editor scripting نوشته شده‌اند، اما در این محیط Unreal Editor اجرا نشده است. بنابراین تا زمان اجرای واقعی، ایجاد موفق مواد، نقشه، نورها و شیء تعاملی تأییدشده محسوب نمی‌شود.
+Run the script inside Unreal Editor only after the QuietAtlas C++ module compiles and the project plugins are enabled. The script has not yet been executed in an Unreal 5.9 session.

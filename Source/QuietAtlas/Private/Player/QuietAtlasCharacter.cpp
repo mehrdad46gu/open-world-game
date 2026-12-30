@@ -87,13 +87,13 @@ AQuietAtlasCharacter::AQuietAtlasCharacter()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderAsset(
         TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 
-    const UStaticMesh* Cube = CubeAsset.Succeeded() ? CubeAsset.Object : nullptr;
-    const UStaticMesh* Sphere = SphereAsset.Succeeded() ? SphereAsset.Object : nullptr;
-    const UStaticMesh* Cylinder = CylinderAsset.Succeeded() ? CylinderAsset.Object : nullptr;
+    UStaticMesh* Cube = CubeAsset.Succeeded() ? CubeAsset.Object : nullptr;
+    UStaticMesh* Sphere = SphereAsset.Succeeded() ? SphereAsset.Object : nullptr;
+    UStaticMesh* Cylinder = CylinderAsset.Succeeded() ? CylinderAsset.Object : nullptr;
 
     ProxyTorso = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyTorso"));
     ProxyTorso->SetupAttachment(GetRootComponent());
-    ConfigureProxyPart(ProxyTorso, const_cast<UStaticMesh*>(Cube), FVector(0.0f, 0.0f, -2.0f), FVector(0.38f, 0.25f, 0.62f));
+    ConfigureProxyPart(ProxyTorso, Cube, FVector(0.0f, 0.0f, -2.0f), FVector(0.38f, 0.25f, 0.62f));
 
     ProxyPelvis = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyPelvis"));
     ProxyPelvis->SetupAttachment(GetRootComponent());
@@ -101,11 +101,11 @@ AQuietAtlasCharacter::AQuietAtlasCharacter()
 
     ProxyHead = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyHead"));
     ProxyHead->SetupAttachment(GetRootComponent());
-    ConfigureProxyPart(ProxyHead, const_cast<UStaticMesh*>(Sphere), FVector(0.0f, 0.0f, 61.0f), FVector(0.27f, 0.27f, 0.27f));
+    ConfigureProxyPart(ProxyHead, Sphere, FVector(0.0f, 0.0f, 61.0f), FVector(0.27f, 0.27f, 0.27f));
 
     ProxyNeck = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyNeck"));
     ProxyNeck->SetupAttachment(GetRootComponent());
-    ConfigureProxyPart(ProxyNeck, const_cast<UStaticMesh*>(Cylinder), FVector(0.0f, 0.0f, 39.0f), FVector(0.09f, 0.09f, 0.16f));
+    ConfigureProxyPart(ProxyNeck, Cylinder, FVector(0.0f, 0.0f, 39.0f), FVector(0.09f, 0.09f, 0.16f));
 
     ProxyLeftArm = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyLeftArm"));
     ProxyLeftArm->SetupAttachment(GetRootComponent());

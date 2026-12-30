@@ -93,6 +93,9 @@ def spawn_environment_lighting(actor_system):
     )
     if sun:
         sun.set_actor_label("Avera - Sun")
+        sun_component = sun.get_component_by_class(unreal.DirectionalLightComponent)
+        if sun_component:
+            sun_component.set_atmosphere_sun_light(True)
 
     sky = actor_system.spawn_actor_from_class(
         unreal.SkyLight,
@@ -103,11 +106,7 @@ def spawn_environment_lighting(actor_system):
         sky.set_actor_label("Avera - Skylight")
         component = sky.get_component_by_class(unreal.SkyLightComponent)
         if component:
-            component.set_editor_property(
-                "mobility",
-                unreal.ComponentMobility.MOVABLE
-            )
-            component.set_editor_property("real_time_capture", True)
+            component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
 
     atmosphere = actor_system.spawn_actor_from_class(
         unreal.SkyAtmosphere,
@@ -128,6 +127,12 @@ def spawn_environment_lighting(actor_system):
         if fog_component:
             fog_component.set_editor_property("fog_density", 0.006)
             fog_component.set_editor_property("fog_height_falloff", 0.22)
+
+    # Capture the generated sky once after the scene geometry and atmosphere exist.
+    if sky:
+        sky_component = sky.get_component_by_class(unreal.SkyLightComponent)
+        if sky_component:
+            sky_component.recapture_sky()
 
 
 def build_level():
