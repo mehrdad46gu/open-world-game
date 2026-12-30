@@ -11,6 +11,7 @@ class UPhysicsHandleComponent;
 class UPlayerInteractionComponent;
 class UPlayerSaveComponent;
 class UFieldJournalComponent;
+class UFootstepSurfaceComponent;
 
 UCLASS()
 class QUIETATLAS_API AQuietAtlasCharacter : public ACharacter
@@ -22,6 +23,11 @@ public:
 
     UFUNCTION(BlueprintPure, Category = "Character|Movement")
     float GetStaminaFraction() const;
+
+    UFUNCTION(BlueprintPure, Category = "Character|Ground Response")
+    UFootstepSurfaceComponent* GetFootstepSurfaceComponent() const { return FootstepSurfaceComponent; }
+
+    void SetSurfaceMovementMultiplier(float NewMultiplier);
 
     UFUNCTION(BlueprintPure, Category = "Character|Movement")
     bool IsSprinting() const { return bIsSprinting; }
@@ -100,6 +106,9 @@ private:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Journal", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<UFieldJournalComponent> JournalComponent;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Ground Response", meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<UFootstepSurfaceComponent> FootstepSurfaceComponent;
+
     UPROPERTY(EditDefaultsOnly, Category = "Character|Movement", meta = (ClampMin = "150.0", ClampMax = "600.0"))
     float WalkSpeed = 360.0f;
 
@@ -140,6 +149,7 @@ private:
     bool bSprintExhausted = false;
     bool bIsSprinting = false;
     float LastSprintStoppedAt = -1000.0f;
+    float SurfaceMovementMultiplier = 1.0f;
 
     void SetSprintingState(bool bNewSprinting);
     void UpdateStamina(float DeltaSeconds);

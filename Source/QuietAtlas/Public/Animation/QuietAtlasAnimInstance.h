@@ -47,6 +47,21 @@ protected:
     UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
     float StaminaFraction = 1.0f;
 
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Response", meta = (AllowPrivateAccess = "true"))
+    float GaitStrideMultiplier = 1.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Response", meta = (AllowPrivateAccess = "true"))
+    float FootingStability = 1.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Response", meta = (AllowPrivateAccess = "true"))
+    float MudAccumulation = 0.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Environment", meta = (AllowPrivateAccess = "true"))
+    float WindStrength = 0.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Environment", meta = (AllowPrivateAccess = "true"))
+    FVector WindDirectionLocal = FVector::ZeroVector;
+
     UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
     bool bShouldMove = false;
 

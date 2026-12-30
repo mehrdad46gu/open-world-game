@@ -1,5 +1,8 @@
 #include "Animation/QuietAtlasAnimInstance.h"
 
+#include "Environment/FootstepSurfaceComponent.h"
+#include "Environment/QuietAtlasWindSubsystem.h"
+
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Player/QuietAtlasCharacter.h"
 
@@ -30,6 +33,30 @@ void UQuietAtlasAnimInstance::NativeUpdateAnimation(const float DeltaSeconds)
     VerticalSpeed = Velocity.Z;
     StaminaFraction = FMath::Clamp(CachedCharacter->GetStaminaFraction(), 0.0f, 1.0f);
     bIsSprinting = CachedCharacter->IsSprinting();
+
+    if (const UFootstepSurfaceComponent* GroundResponse = CachedCharacter->GetFootstepSurfaceComponent())
+    {
+        GaitStrideMultiplier = GroundResponse->GetStrideLengthMultiplier();
+        FootingStability = GroundResponse->GetFootingStability();
+        MudAccumulation = GroundResponse->GetMudAccumulation();
+    }
+    else
+    {
+        GaitStrideMultiplier = 1.0f;
+        FootingStability = 1.0f;
+        MudAccumulation = 0.0f;
+    }
+
+    if (const UWorld* World = CachedCharacter->GetWorld())
+    {
+        if (const UQuietAtlasWindSubsystem* Wind = World->GetSubsystem<UQuietAtlasWindSubsystem>())
+        {
+            const FVector TargetDirection = CachedCharacter->GetActorTransform().InverseTransformVectorNoScale(
+                Wind->GetWindDirection()).GetSafeNormal();
+            WindDirectionLocal = FMath::VInterpTo(WindDirectionLocal, TargetDirection, DeltaSeconds, 3.2f).GetSafeNormal();
+            WindStrength = FMath::FInterpTo(WindStrength, Wind->GetWindStrength(), DeltaSeconds, 2.4f);
+        }
+    }
 
     const UCharacterMovementComponent* Movement = CachedCharacter->GetCharacterMovement();
     if (IsValid(Movement))
@@ -128,6 +155,11 @@ void UQuietAtlasAnimInstance::ResetAnimationData()
     AimYaw = 0.0f;
     AimPitch = 0.0f;
     StaminaFraction = 1.0f;
+    GaitStrideMultiplier = 1.0f;
+    FootingStability = 1.0f;
+    MudAccumulation = 0.0f;
+    WindStrength = 0.0f;
+    WindDirectionLocal = FVector::ZeroVector;
 
     bShouldMove = false;
     bHasMovementInput = false;

@@ -6,6 +6,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Environment/FootstepSurfaceComponent.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Interaction/PlayerInteractionComponent.h"
@@ -59,6 +60,7 @@ AQuietAtlasCharacter::AQuietAtlasCharacter()
     Movement->BrakingDecelerationWalking = 1800.0f;
     Movement->GroundFriction = 8.0f;
     Movement->MaxWalkSpeed = WalkSpeed;
+    Movement->MaxWalkSpeedCrouched = CrouchSpeed;
     Movement->MaxWalkSpeedCrouched = CrouchSpeed;
     Movement->GetNavAgentPropertiesRef().bCanCrouch = true;
     Movement->SetCrouchedHalfHeight(CrouchedCapsuleHalfHeight);
@@ -144,6 +146,7 @@ AQuietAtlasCharacter::AQuietAtlasCharacter()
     InteractionComponent = CreateDefaultSubobject<UPlayerInteractionComponent>(TEXT("InteractionComponent"));
     SaveComponent = CreateDefaultSubobject<UPlayerSaveComponent>(TEXT("SaveComponent"));
     JournalComponent = CreateDefaultSubobject<UFieldJournalComponent>(TEXT("FieldJournalComponent"));
+    FootstepSurfaceComponent = CreateDefaultSubobject<UFootstepSurfaceComponent>(TEXT("FootstepSurfaceComponent"));
 
     CurrentStamina = MaximumStamina;
 }
@@ -275,6 +278,17 @@ void AQuietAtlasCharacter::ToggleCrouch()
     Crouch();
 }
 
+void AQuietAtlasCharacter::SetSurfaceMovementMultiplier(const float NewMultiplier)
+{
+    SurfaceMovementMultiplier = FMath::Clamp(NewMultiplier, 0.55f, 1.05f);
+
+    if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+    {
+        Movement->MaxWalkSpeed = (bIsSprinting ? SprintSpeed : WalkSpeed) * SurfaceMovementMultiplier;
+        Movement->MaxWalkSpeedCrouched = CrouchSpeed * SurfaceMovementMultiplier;
+    }
+}
+
 void AQuietAtlasCharacter::SetSprintingState(const bool bNewSprinting)
 {
     if (bIsSprinting == bNewSprinting)
@@ -286,7 +300,8 @@ void AQuietAtlasCharacter::SetSprintingState(const bool bNewSprinting)
 
     if (UCharacterMovementComponent* Movement = GetCharacterMovement())
     {
-        Movement->MaxWalkSpeed = bIsSprinting ? SprintSpeed : WalkSpeed;
+        Movement->MaxWalkSpeed = (bIsSprinting ? SprintSpeed : WalkSpeed) * SurfaceMovementMultiplier;
+        Movement->MaxWalkSpeedCrouched = CrouchSpeed * SurfaceMovementMultiplier;
     }
 
     if (!bIsSprinting && GetWorld() != nullptr)

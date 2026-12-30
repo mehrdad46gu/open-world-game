@@ -808,6 +808,108 @@ def make_field_gear(armature, collection, palette):
     bevel.segments = 2
 
     return [bag, flap, buckle, journal, pages, spine, compass, face, needle, strap]
+
+
+def add_wind_hair_chain(armature, hair_object) -> dict:
+    """Add a weighted three-bone ponytail chain for Unreal Spring Controller dynamics."""
+    require(hair_object is not None and hair_object.type == "MESH", "Ponytail hair mesh was not imported")
+    head_bone = armature.data.bones.get("head")
+    require(head_bone is not None, "Game-engine rig has no head bone")
+
+    head_tail = Vector(head_bone.tail_local)
+    chain_root = head_tail + Vector((0.0, 0.045, -0.035))
+    offsets = (
+        Vector((0.0, 0.075, -0.040)),
+        Vector((0.0, 0.065, -0.075)),
+        Vector((0.0, 0.045, -0.085)),
+    )
+    chain_points = [chain_root]
+    for offset in offsets:
+        chain_points.append(chain_points[-1] + offset)
+
+    bpy.context.view_layer.objects.active = armature
+    if armature.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    armature.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+
+    edit_bones = armature.data.edit_bones
+    parent = edit_bones.get("head")
+    previous = parent
+    for index in range(3):
+        bone_name = f"hair_{index + 1:02d}"
+        existing = edit_bones.get(bone_name)
+        if existing is not None:
+            edit_bones.remove(existing)
+        bone = edit_bones.new(bone_name)
+        bone.head = chain_points[index]
+        bone.tail = chain_points[index + 1]
+        bone.parent = previous
+        bone.use_connect = False
+        bone.use_deform = True
+        previous = bone
+
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    armature_inverse = armature.matrix_world.inverted_safe()
+    hair_to_armature = armature_inverse @ hair_object.matrix_world
+    cumulative = [0.0]
+    for index in range(3):
+        cumulative.append(cumulative[-1] + (chain_points[index + 1] - chain_points[index]).length)
+    total_length = max(cumulative[-1], 0.0001)
+
+    selected_weights = []
+    for vertex in hair_object.data.vertices:
+        point = hair_to_armature @ vertex.co
+        best_distance = 1.0e9
+        best_progress = 0.0
+        for segment in range(3):
+            start = chain_points[segment]
+            end = chain_points[segment + 1]
+            axis = end - start
+            length_squared = max(axis.length_squared, 0.0001)
+            alpha = max(0.0, min(1.0, (point - start).dot(axis) / length_squared))
+            closest = start + axis * alpha
+            distance = (point - closest).length
+            if distance < best_distance:
+                best_distance = distance
+                best_progress = (cumulative[segment] + alpha * axis.length) / total_length
+
+        if best_distance <= 0.19 and best_progress >= 0.015:
+            t = max(0.0, min(1.0, best_progress))
+            w0 = max(0.0, 1.0 - t * 2.0)
+            w1 = max(0.0, 1.0 - abs(t - 0.5) * 2.0)
+            w2 = max(0.0, (t - 0.5) * 2.0)
+            total = max(w0 + w1 + w2, 0.0001)
+            selected_weights.append((vertex.index, (w0 / total, w1 / total, w2 / total)))
+
+    if selected_weights:
+        indices = [entry[0] for entry in selected_weights]
+        for group in list(hair_object.vertex_groups):
+            try:
+                group.remove(indices)
+            except RuntimeError:
+                pass
+
+        groups = [
+            hair_object.vertex_groups.get(f"hair_{index:02d}")
+            or hair_object.vertex_groups.new(name=f"hair_{index:02d}")
+            for index in range(1, 4)
+        ]
+        for vertex_index, weights in selected_weights:
+            for group, weight in zip(groups, weights):
+                if weight > 0.001:
+                    group.add([vertex_index], float(weight), "REPLACE")
+
+    hair_object["QuietAtlas_HairSecondaryWeightedVertices"] = len(selected_weights)
+    log(f"Added ponytail spring chain; weighted vertices={len(selected_weights)}")
+    return {
+        "bone_names": ["hair_01", "hair_02", "hair_03"],
+        "weighted_vertex_count": len(selected_weights),
+        "chain_length_m": round(total_length, 4),
+    }
+
+
 def create_studio():
     studio = bpy.data.collections.new("ELIAN_PREVIEW_STUDIO")
     bpy.context.scene.collection.children.link(studio)
@@ -1044,6 +1146,7 @@ def main():
         ("clothes", "toigo_ankle_boots_female.mhclo", "Clothes", CHARACTER["palette"]["leather"]),
     ]
     created_assets = [basemesh, armature]
+    hair_object = None
     for subdir, filename, asset_type, tint in face_assets + clothing_assets:
         asset_path = resolve_asset(AssetService, filename, subdir, required=True)
 
@@ -1118,6 +1221,8 @@ def main():
                 tint_object(obj, tint, factor=0.26 if subdir in {"teeth", "tongue"} else 0.42)
             link_to_character_collection(obj, character_collection)
             created_assets.append(obj)
+            if subdir == "hair":
+                hair_object = obj
 
     face_shape_key_count = 0
     if face_units_installed:
@@ -1137,6 +1242,8 @@ def main():
             log(f"Loaded {face_shape_key_count} facial blendshape targets on Elian")
         except Exception as exc:
             log(f"Optional facial blendshape generation failed; continuing without it: {exc}")
+
+    hair_secondary_data = add_wind_hair_chain(armature, hair_object)
 
     coat = make_coat(armature, character_collection, CHARACTER["palette"])
     created_assets.append(coat)
@@ -1158,6 +1265,7 @@ def main():
             "validation": validation,
             "face_units_installed": face_units_installed,
             "face_shape_key_count": face_shape_key_count,
+            "hair_secondary_chain": hair_secondary_data,
             "elapsed_seconds": round(time.time() - started, 2),
             "files": {"blend": str(blend_path), "fbx": str(fbx_path), "preview": str(preview_path)},
             "license_notes": {
