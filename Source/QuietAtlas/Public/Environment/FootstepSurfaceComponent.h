@@ -16,9 +16,18 @@ enum class EQuietAtlasFoot : uint8
     Right
 };
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_SIX_PARAMS(
+    FQuietAtlasFootstepContactEvent,
+    EQuietAtlasFoot, Foot,
+    TEnumAsByte<EPhysicalSurface>, SurfaceType,
+    FVector, ImpactPoint,
+    FVector, ImpactNormal,
+    float, ImpactIntensity,
+    float, MudWetness);
+
 /**
  * Converts animation-timed foot contacts into surface response:
- * footprints, gradual mud accumulation, gait parameters and movement speed.
+ * footprints, gradual mud accumulation, wetness, gait parameters and speed.
  */
 UCLASS(ClassGroup = (QuietAtlas), meta = (BlueprintSpawnableComponent))
 class QUIETATLAS_API UFootstepSurfaceComponent final : public UActorComponent
@@ -32,6 +41,10 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Character|Ground Response")
     void RegisterFootstep(EQuietAtlasFoot Foot);
 
+    /** Blueprint hook for surface-specific sounds, mud splashes and dust. */
+    UPROPERTY(BlueprintAssignable, Category = "Character|Ground Response")
+    FQuietAtlasFootstepContactEvent OnFootstepContact;
+
     UFUNCTION(BlueprintPure, Category = "Character|Ground Response")
     float GetMovementSpeedMultiplier() const { return CurrentMovementSpeedMultiplier; }
 
@@ -43,6 +56,9 @@ public:
 
     UFUNCTION(BlueprintPure, Category = "Character|Ground Response")
     float GetMudAccumulation() const { return MudAccumulation; }
+
+    UFUNCTION(BlueprintPure, Category = "Character|Ground Response")
+    float GetMudWetness() const { return MudWetness; }
 
 protected:
     virtual void BeginPlay() override;
@@ -63,6 +79,10 @@ protected:
 
     UPROPERTY(EditDefaultsOnly, Category = "Ground Response|Mud", meta = (ClampMin = "0.0", ClampMax = "0.1"))
     float MudPerStepOnWetSoil = 0.016f;
+
+    /** Mud dries visually over time; the deposited dirt itself remains until cleaned. */
+    UPROPERTY(EditDefaultsOnly, Category = "Ground Response|Mud", meta = (ClampMin = "0.0", ClampMax = "0.1"))
+    float MudWetnessDryingPerSecond = 0.018f;
 
     UPROPERTY(EditDefaultsOnly, Category = "Ground Response|Movement", meta = (ClampMin = "1.0", ClampMax = "12.0"))
     float SurfaceResponseInterpSpeed = 4.5f;
@@ -87,6 +107,7 @@ private:
         float FadeDelay = 0.0f;
         float FadeDuration = 0.0f;
         float MudPerStep = 0.0f;
+        float MudWetnessImpact = 0.0f;
         bool bSpawnFootprint = false;
     };
 
@@ -108,5 +129,6 @@ private:
     float TargetFootingStability = 1.0f;
     float CurrentFootingStability = 1.0f;
     float MudAccumulation = 0.0f;
+    float MudWetness = 0.0f;
     bool bTriedCachingMudMaterials = false;
 };
