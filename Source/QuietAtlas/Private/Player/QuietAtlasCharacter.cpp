@@ -61,7 +61,6 @@ AQuietAtlasCharacter::AQuietAtlasCharacter()
     Movement->GroundFriction = 8.0f;
     Movement->MaxWalkSpeed = WalkSpeed;
     Movement->MaxWalkSpeedCrouched = CrouchSpeed;
-    Movement->MaxWalkSpeedCrouched = CrouchSpeed;
     Movement->GetNavAgentPropertiesRef().bCanCrouch = true;
     Movement->SetCrouchedHalfHeight(CrouchedCapsuleHalfHeight);
 

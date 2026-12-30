@@ -51,6 +51,8 @@ The GitHub Actions workflow creates the following files under `Build/ElianRaven/
 - `ElianRaven_Preview.png` — studio render for visual review.
 - `ElianRaven_BuildManifest.json` — version information, validation results, file paths, and license notes.
 
+The verified run #13 manifest reports 21 mesh objects, 56 armature bones, 61 facial shape keys, and 3,183 vertices weighted to the hair_01..03 secondary ponytail chain (0.2804 m total chain length). The Blender build, render, FBX export, deliverable verification and artifact upload steps all succeeded.
+
 The workflow uploads these as a temporary Actions artifact with a 14-day retention period. The binary model is not committed to Git history.
 
 ## Build validation
@@ -74,7 +76,7 @@ The world wind subsystem now provides slowly varying ambient wind, irregular sho
 ## Terrain-aware movement and foot contacts
 
 The C++ runtime contains:
-- `UAnimNotify_QuietAtlasFootstep` for registering left/right foot contact at the exact animation frame;
+- `UQuietAtlasFootstepAnimNotify` for registering left/right foot contact at the exact animation frame;
 - a surface-response component that reads Physical Materials, creates time-limited footprint decals, accumulates mud and smooths movement/stride parameters;
 - an `OnFootstepContact` Blueprint event for surface-specific sound and particle effects;
 - material parameters `MudAmount`, `MudWetness`, `MudRoughnessBoost` and `MudTint` for trouser/boot material instances.
@@ -93,6 +95,11 @@ The repository does not yet contain final locomotion clips or a finished Animati
 - reach, journal, compass and object-interaction poses.
 
 No motion-capture or procedural clip is to be described as final until it is imported, retargeted, played in Unreal and visually reviewed.
+
+
+## Visual review of verified run #13
+
+The model is rigged and exportable, but it is not yet a final hero asset. The supplied studio renders still show hair that reads lighter than the intended dark brown, an overly geometric coat collar/shoulder silhouette, a visible sleeve/elbow coverage issue, and simplified satchel/accessory geometry. These are known art issues, not Unreal deformation results. The FBX has not been imported into Unreal 5.9, so scale, material-slot naming, final deformation and animation compatibility remain unverified.
 
 ## Important limitations
 
