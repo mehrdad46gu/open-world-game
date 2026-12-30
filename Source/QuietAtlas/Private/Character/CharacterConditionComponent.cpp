@@ -154,8 +154,7 @@ bool UCharacterConditionComponent::SetFunctionalValue(
     const float PreviousValue = Condition->FunctionalValue;
     const FName PreviousReasonId = Condition->ReasonId;
 
-    if (FMath::IsNearlyEqual(PreviousValue, ClampedValue, KINDA_SMALL_NUMBER)
-        && PreviousReasonId == ReasonId)
+    if (PreviousValue == ClampedValue && PreviousReasonId == ReasonId)
     {
         return false;
     }

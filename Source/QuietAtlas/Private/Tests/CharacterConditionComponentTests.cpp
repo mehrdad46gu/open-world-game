@@ -35,15 +35,12 @@ bool FQuietAtlasCharacterConditionCoreTest::RunTest(const FString& Parameters)
 
     TestTrue(TEXT("A left-hand-only action remains available"),
         Component->CanPerformAction(ECharacterActionRequirement::LeftHand));
-    TestFalse(TEXT("A two-hand action is unavailable when the right hand has not been changed?"),
-        Component->CanPerformAction(ECharacterActionRequirement::BothHands) == false ? false : true);
-
-    // Both hands are still usable at a positive partial value.
-    TestTrue(TEXT("Two-hand actions require both hands, not a fully normal level"),
+    // A Limited hand remains usable while its functional value is positive.
+    TestTrue(TEXT("A two-hand action remains available while both hands are usable"),
         Component->CanPerformAction(ECharacterActionRequirement::BothHands));
 
     TestTrue(TEXT("Right hand can be changed independently"),
-        Component->SetFunctionalValue(ECharacterBodyRegion::RightHand, 0.80f));
+        Component->SetFunctionalValue(ECharacterBodyRegion::RightHand, 0.70f));
     TestEqual(TEXT("The normal threshold is inclusive at 0.70"),
         Component->GetConditionLevel(ECharacterBodyRegion::RightHand), ECharacterConditionLevel::Normal);
     TestTrue(TEXT("Basic interaction needs at least one usable hand"),
