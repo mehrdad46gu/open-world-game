@@ -948,11 +948,31 @@ def create_studio():
     return studio
 
 
-def validate_character(basemesh, armature, generated_objects: list[bpy.types.Object]) -> dict:
+def validate_character(
+    basemesh,
+    armature,
+    generated_objects: list[bpy.types.Object],
+    hair_secondary_data: dict,
+) -> dict:
     require(armature is not None and armature.type == "ARMATURE", "MPFB did not create an armature")
     require(basemesh is not None and basemesh.type == "MESH", "MPFB did not create a body mesh")
+    require(isinstance(hair_secondary_data, dict), "Ponytail secondary-motion rig data is missing")
+    hair_bones = {"hair_01", "hair_02", "hair_03"}
+    require(
+        set(hair_secondary_data.get("bone_names", [])) == hair_bones,
+        "Ponytail secondary-motion rig must contain hair_01, hair_02, and hair_03",
+    )
+    require(
+        int(hair_secondary_data.get("weighted_vertex_count", 0)) > 0,
+        "Ponytail secondary-motion chain has no weighted hair vertices",
+    )
+
     bone_names = {bone.name for bone in armature.data.bones}
-    expected_bones = {"pelvis", "spine_01", "spine_02", "spine_03", "head", "upperarm_l", "upperarm_r", "hand_l", "hand_r", "thigh_l", "thigh_r"}
+    expected_bones = {
+        "pelvis", "spine_01", "spine_02", "spine_03", "head",
+        "upperarm_l", "upperarm_r", "hand_l", "hand_r",
+        "thigh_l", "thigh_r", *hair_bones,
+    }
     missing = sorted(expected_bones - bone_names)
     require(not missing, "Game-engine rig is missing required bones: " + ", ".join(missing))
     mesh_objects = [obj for obj in generated_objects if obj and obj.type == "MESH"]
@@ -975,6 +995,7 @@ def validate_character(basemesh, armature, generated_objects: list[bpy.types.Obj
         "face_shape_key_count": face_shape_key_count,
         "required_bones": sorted(expected_bones),
         "custom_meshes": [obj.name for obj in mesh_objects if obj.name.startswith("Elian_")],
+        "hair_secondary_chain": hair_secondary_data,
     }
 
 
@@ -1253,7 +1274,7 @@ def main():
             obj.parent = armature
 
     create_studio()
-    validation = validate_character(basemesh, armature, created_assets)
+    validation = validate_character(basemesh, armature, created_assets, hair_secondary_data)
     blend_path, fbx_path, preview_path = save_and_export(armature, character_collection, OUTPUT_DIR)
     manifest = {
         "character": CHARACTER,
