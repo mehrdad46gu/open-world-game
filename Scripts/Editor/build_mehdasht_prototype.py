@@ -204,7 +204,7 @@ def build_level():
                 x = side * 2300.0
             tree_index += 1
             spawn_mesh(
-                actor_system, cylinder, (x, y, 105.0),
+                actor_system, cylinder, (x, y, 130.0),
                 (0.48, 0.48, 2.7), wood, "Forest - Trunk %02d" % tree_index
             )
             spawn_mesh(

@@ -5,6 +5,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UStaticMeshComponent;
 class UCharacterConditionComponent;
 class UPhysicsHandleComponent;
 class UPlayerInteractionComponent;
@@ -46,6 +47,43 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "Camera")
     TObjectPtr<UCameraComponent> FollowCamera;
+
+    /** Temporary primitive mannequin. Replace with the final skeletal mesh and AnimBP later. */
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyTorso;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyPelvis;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyHead;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyNeck;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyLeftArm;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyRightArm;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyLeftHand;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyRightHand;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyLeftLeg;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyRightLeg;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyLeftBoot;
+
+    UPROPERTY(VisibleAnywhere, Category = "Character|Prototype Visual")
+    TObjectPtr<UStaticMeshComponent> ProxyRightBoot;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Condition", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<UCharacterConditionComponent> CharacterCondition;

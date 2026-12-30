@@ -3,6 +3,8 @@
 #include "Camera/CameraComponent.h"
 #include "Character/CharacterConditionComponent.h"
 #include "Components/InputComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -10,6 +12,34 @@
 #include "Journal/FieldJournalComponent.h"
 #include "PhysicsEngine/PhysicsHandleComponent.h"
 #include "Save/PlayerSaveComponent.h"
+#include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+    void ConfigureProxyPart(
+        UStaticMeshComponent* Component,
+        UStaticMesh* Mesh,
+        const FVector& RelativeLocation,
+        const FVector& RelativeScale)
+    {
+        if (!IsValid(Component))
+        {
+            return;
+        }
+
+        if (IsValid(Mesh))
+        {
+            Component->SetStaticMesh(Mesh);
+        }
+
+        Component->SetRelativeLocation(RelativeLocation);
+        Component->SetRelativeScale3D(RelativeScale);
+        Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Component->SetGenerateOverlapEvents(false);
+        Component->SetCastShadow(true);
+        Component->SetVisibility(true, true);
+    }
+}
 
 AQuietAtlasCharacter::AQuietAtlasCharacter()
 {
@@ -47,6 +77,67 @@ AQuietAtlasCharacter::AQuietAtlasCharacter()
     FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
     FollowCamera->bUsePawnControlRotation = false;
     FollowCamera->SetFieldOfView(BaseCameraFOV);
+
+    // This primitive mannequin keeps the character visible until the final
+    // skeletal mesh, rig, materials, and animation blueprint are produced.
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeAsset(
+        TEXT("/Engine/BasicShapes/Cube.Cube"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereAsset(
+        TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderAsset(
+        TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+
+    const UStaticMesh* Cube = CubeAsset.Succeeded() ? CubeAsset.Object : nullptr;
+    const UStaticMesh* Sphere = SphereAsset.Succeeded() ? SphereAsset.Object : nullptr;
+    const UStaticMesh* Cylinder = CylinderAsset.Succeeded() ? CylinderAsset.Object : nullptr;
+
+    ProxyTorso = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyTorso"));
+    ProxyTorso->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyTorso, const_cast<UStaticMesh*>(Cube), FVector(0.0f, 0.0f, -2.0f), FVector(0.38f, 0.25f, 0.62f));
+
+    ProxyPelvis = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyPelvis"));
+    ProxyPelvis->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyPelvis, const_cast<UStaticMesh*>(Cube), FVector(0.0f, 0.0f, -44.0f), FVector(0.30f, 0.24f, 0.22f));
+
+    ProxyHead = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyHead"));
+    ProxyHead->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyHead, const_cast<UStaticMesh*>(Sphere), FVector(0.0f, 0.0f, 61.0f), FVector(0.27f, 0.27f, 0.27f));
+
+    ProxyNeck = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyNeck"));
+    ProxyNeck->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyNeck, const_cast<UStaticMesh*>(Cylinder), FVector(0.0f, 0.0f, 39.0f), FVector(0.09f, 0.09f, 0.16f));
+
+    ProxyLeftArm = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyLeftArm"));
+    ProxyLeftArm->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyLeftArm, const_cast<UStaticMesh*>(Cylinder), FVector(-29.0f, 0.0f, -1.0f), FVector(0.10f, 0.10f, 0.48f));
+
+    ProxyRightArm = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyRightArm"));
+    ProxyRightArm->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyRightArm, const_cast<UStaticMesh*>(Cylinder), FVector(29.0f, 0.0f, -1.0f), FVector(0.10f, 0.10f, 0.48f));
+
+    ProxyLeftHand = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyLeftHand"));
+    ProxyLeftHand->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyLeftHand, const_cast<UStaticMesh*>(Sphere), FVector(-29.0f, 0.0f, -34.0f), FVector(0.12f, 0.12f, 0.12f));
+
+    ProxyRightHand = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyRightHand"));
+    ProxyRightHand->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyRightHand, const_cast<UStaticMesh*>(Sphere), FVector(29.0f, 0.0f, -34.0f), FVector(0.12f, 0.12f, 0.12f));
+
+    ProxyLeftLeg = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyLeftLeg"));
+    ProxyLeftLeg->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyLeftLeg, const_cast<UStaticMesh*>(Cylinder), FVector(-11.0f, 0.0f, -74.0f), FVector(0.13f, 0.13f, 0.58f));
+
+    ProxyRightLeg = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyRightLeg"));
+    ProxyRightLeg->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyRightLeg, const_cast<UStaticMesh*>(Cylinder), FVector(11.0f, 0.0f, -74.0f), FVector(0.13f, 0.13f, 0.58f));
+
+    ProxyLeftBoot = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyLeftBoot"));
+    ProxyLeftBoot->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyLeftBoot, const_cast<UStaticMesh*>(Cube), FVector(-11.0f, 8.0f, -102.0f), FVector(0.16f, 0.25f, 0.12f));
+
+    ProxyRightBoot = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProxyRightBoot"));
+    ProxyRightBoot->SetupAttachment(GetRootComponent());
+    ConfigureProxyPart(ProxyRightBoot, const_cast<UStaticMesh*>(Cube), FVector(11.0f, 8.0f, -102.0f), FVector(0.16f, 0.25f, 0.12f));
 
     CharacterCondition = CreateDefaultSubobject<UCharacterConditionComponent>(TEXT("CharacterCondition"));
     PhysicsHandle = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("PhysicsHandle"));
