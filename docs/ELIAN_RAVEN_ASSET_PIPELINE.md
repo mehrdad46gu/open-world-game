@@ -65,6 +65,13 @@ The builder stops with a clear error if:
 
 The manifest checks mesh count, required rig bones, and the presence of custom equipment. This does **not** substitute for checking the FBX inside Unreal Engine 5.9. The next acceptance step is to import the FBX, verify scale, orientation, material slots and weights, then test deformation during locomotion and hand poses.
 
+
+## Secondary hair rig and environmental animation hooks
+
+The character builder now adds a three-bone secondary ponytail chain named `hair_01`, `hair_02`, and `hair_03`, and attempts to transfer ponytail vertex weights to that chain. The build manifest records the weighted vertex count. These bones are intended for an Unreal Spring Controller or AnimDynamics node driven by local wind values. They do not constitute a completed hair simulation by themselves.
+
+The runtime foundation exposes normalized wind strength/direction and terrain-response values to the native AnimInstance. Actual idle, walk, run, mud-walk and turn clips, foot-contact AnimNotifies, foot locking/IK, Animation Blueprint graphs, and visual material integration are still required before the requested realism can be evaluated.
+
 ## Important limitations of this first asset
 
 This is the first assembled and rigged character pass, not a final AAA hero model. The generator provides the base mesh, a project-owned procedural skin shader, CC0 eyes/hair/face components, clothing, custom outer coat, and field equipment. It does not create bespoke facial sculpting, hand-authored facial expressions, hair physics, cloth simulation, final hand-painted PBR textures, or motion-capture animation clips. Those require iterative artistic review after the first FBX passes Unreal import and deformation tests.
