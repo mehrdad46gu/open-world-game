@@ -12,8 +12,8 @@ class UCharacterConditionComponent;
  * Native animation data provider for the player character.
  *
  * Create an Animation Blueprint with this class as its parent, then drive
- * locomotion and hand-pose graphs from the exposed values. This class does not
- * assume a particular skeleton or animation asset.
+ * locomotion, terrain adaptation, secondary hair motion and hand-pose graphs
+ * from the exposed values. This class does not assume specific animation assets.
  */
 UCLASS(Blueprintable, BlueprintType)
 class QUIETATLAS_API UQuietAtlasAnimInstance : public UAnimInstance
@@ -47,8 +47,16 @@ protected:
     UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Movement", meta = (AllowPrivateAccess = "true"))
     float StaminaFraction = 1.0f;
 
+    /** Feed into Stride Warping; deep mud shortens the character's steps. */
     UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Response", meta = (AllowPrivateAccess = "true"))
     float GaitStrideMultiplier = 1.0f;
+
+    /** Feed into locomotion sequence/player rate; mud reduces cadence smoothly. */
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Response", meta = (AllowPrivateAccess = "true"))
+    float GaitPlayRateMultiplier = 1.0f;
+
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Response", meta = (AllowPrivateAccess = "true"))
+    float SurfaceMovementMultiplier = 1.0f;
 
     UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Response", meta = (AllowPrivateAccess = "true"))
     float FootingStability = 1.0f;
@@ -56,9 +64,17 @@ protected:
     UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Response", meta = (AllowPrivateAccess = "true"))
     float MudAccumulation = 0.0f;
 
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Ground Response", meta = (AllowPrivateAccess = "true"))
+    float MudWetness = 0.0f;
+
     UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Environment", meta = (AllowPrivateAccess = "true"))
     float WindStrength = 0.0f;
 
+    /** Short gust envelope; combine with WindStrength for secondary-bone spring force. */
+    UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Environment", meta = (AllowPrivateAccess = "true"))
+    float WindGustStrength = 0.0f;
+
+    /** World wind transformed into character-local space. */
     UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Environment", meta = (AllowPrivateAccess = "true"))
     FVector WindDirectionLocal = FVector::ZeroVector;
 
