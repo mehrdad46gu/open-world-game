@@ -1,6 +1,6 @@
 name: Static validation
 
-on:
+'on':
   push:
     branches:
       - foundation/project-setup

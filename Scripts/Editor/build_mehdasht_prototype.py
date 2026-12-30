@@ -162,7 +162,7 @@ def build_level():
         grass, "Mehdasht - Ground"
     )
     spawn_mesh(
-        actor_system, cube, (0.0, 0.0, 3.0), (4.4, 65.0, 0.025),
+        actor_system, cube, (0.0, 0.0, -5.0), (4.4, 65.0, 0.025),
         water, "Mehdasht - River"
     )
 
@@ -170,18 +170,18 @@ def build_level():
     for index in range(11):
         x = -700.0 + index * 140.0
         spawn_mesh(
-            actor_system, cube, (x, 420.0, 92.0), (0.68, 1.75, 0.12),
+            actor_system, cube, (x, 420.0, 12.0), (0.68, 1.75, 0.12),
             wood, "Bridge - Deck Plank %02d" % (index + 1)
         )
     for side in (-1.0, 1.0):
         spawn_mesh(
-            actor_system, cube, (0.0, 420.0 + side * 155.0, 155.0),
+            actor_system, cube, (0.0, 420.0 + side * 155.0, 85.0),
             (7.4, 0.12, 0.12), wood, "Bridge - Side Rail"
         )
         for x in (-650.0, 0.0, 650.0):
             spawn_mesh(
-                actor_system, cube, (x, 420.0 + side * 155.0, 125.0),
-                (0.12, 0.12, 0.55), wood, "Bridge - Rail Post"
+                actor_system, cube, (x, 420.0 + side * 155.0, 55.0),
+                (0.12, 0.12, 0.75), wood, "Bridge - Rail Post"
             )
 
     # Rocky valley edges, deliberately placed outside the main play route.
@@ -204,33 +204,33 @@ def build_level():
                 x = side * 2300.0
             tree_index += 1
             spawn_mesh(
-                actor_system, cylinder, (x, y, 145.0),
-                (0.48, 0.48, 1.45), wood, "Forest - Trunk %02d" % tree_index
+                actor_system, cylinder, (x, y, 105.0),
+                (0.48, 0.48, 2.7), wood, "Forest - Trunk %02d" % tree_index
             )
             spawn_mesh(
-                actor_system, sphere, (x, y, 390.0),
+                actor_system, sphere, (x, y, 300.0),
                 (2.8, 2.8, 3.4), foliage, "Forest - Canopy %02d" % tree_index
             )
             spawn_mesh(
-                actor_system, sphere, (x + 80.0, y + 35.0, 470.0),
+                actor_system, sphere, (x + 80.0, y + 35.0, 420.0),
                 (1.9, 1.9, 2.0), foliage, "Forest - Upper Canopy %02d" % tree_index
             )
 
     # A small cabin blockout for the first settlement.
     cabin_x, cabin_y = 1450.0, 1450.0
-    spawn_mesh(actor_system, cube, (cabin_x, cabin_y, 18.0), (5.0, 4.0, 0.18), wood, "Cabin - Floor")
-    spawn_mesh(actor_system, cube, (cabin_x - 240.0, cabin_y, 145.0), (0.2, 4.0, 1.25), wood, "Cabin - West Wall")
+    spawn_mesh(actor_system, cube, (cabin_x, cabin_y, -20.0), (5.0, 4.0, 0.18), wood, "Cabin - Floor")
+    spawn_mesh(actor_system, cube, (cabin_x - 240.0, cabin_y, 52.0), (0.2, 4.0, 1.25), wood, "Cabin - West Wall")
     spawn_mesh(actor_system, cube, (cabin_x + 240.0, cabin_y, 145.0), (0.2, 4.0, 1.25), wood, "Cabin - East Wall")
-    spawn_mesh(actor_system, cube, (cabin_x, cabin_y - 185.0, 145.0), (5.0, 0.2, 1.25), wood, "Cabin - Back Wall")
-    spawn_mesh(actor_system, cube, (cabin_x - 155.0, cabin_y + 185.0, 145.0), (1.9, 0.2, 1.25), wood, "Cabin - Front Left")
+    spawn_mesh(actor_system, cube, (cabin_x, cabin_y - 185.0, 52.0), (5.0, 0.2, 1.25), wood, "Cabin - Back Wall")
+    spawn_mesh(actor_system, cube, (cabin_x - 155.0, cabin_y + 185.0, 52.0), (1.9, 0.2, 1.25), wood, "Cabin - Front Left")
     spawn_mesh(actor_system, cube, (cabin_x + 155.0, cabin_y + 185.0, 145.0), (1.9, 0.2, 1.25), wood, "Cabin - Front Right")
-    spawn_mesh(actor_system, cube, (cabin_x, cabin_y, 285.0), (5.6, 4.5, 0.16), roof, "Cabin - Roof")
-    spawn_mesh(actor_system, cube, (cabin_x, cabin_y + 230.0, 45.0), (1.3, 0.9, 0.14), wood, "Cabin - Porch")
+    spawn_mesh(actor_system, cube, (cabin_x, cabin_y, 124.0), (5.6, 4.5, 0.16), roof, "Cabin - Roof")
+    spawn_mesh(actor_system, cube, (cabin_x, cabin_y + 230.0, -4.0), (1.3, 0.9, 0.14), wood, "Cabin - Porch")
 
     # A clear player start and a real physics-enabled interactable test object.
     player_start = actor_system.spawn_actor_from_class(
         unreal.PlayerStart,
-        unreal.Vector(-1350.0, 420.0, 125.0),
+        unreal.Vector(-1350.0, 420.0, 66.0),
         unreal.Rotator(0.0, 0.0, 0.0)
     )
     if not player_start:
@@ -245,7 +245,7 @@ def build_level():
 
     pickup = actor_system.spawn_actor_from_class(
         interactable_class,
-        unreal.Vector(-850.0, 420.0, 150.0),
+        unreal.Vector(-850.0, 420.0, 130.0),
         unreal.Rotator(0.0, 0.0, 0.0)
     )
     if not pickup:
@@ -266,7 +266,7 @@ def build_level():
         raise RuntimeError("QuietAtlasDiscoveryActor is unavailable; compile the C++ module and restart Editor.")
     discovery = actor_system.spawn_actor_from_class(
         discovery_class,
-        unreal.Vector(-360.0, 850.0, 85.0),
+        unreal.Vector(-360.0, 850.0, 32.5),
         unreal.Rotator(0.0, 180.0, 0.0)
     )
     if not discovery:
