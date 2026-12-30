@@ -112,7 +112,7 @@ def enable_mpfb() -> None:
         except Exception as exc:
             log(f"Could not prepare Blender's local extension repository automatically: {exc}")
 
-    candidates = ("mpfb", "bl_ext.user_default.mpfb", "bl_ext.blender_org.mpfb")
+    candidates = ("bl_ext.user_default.mpfb", "bl_ext.blender_org.mpfb", "mpfb")
     last_error = None
     for module_name in candidates:
         try:
