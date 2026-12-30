@@ -1,12 +1,12 @@
 #include "Player/QuietAtlasCharacter.h"
-
 #include "Camera/CameraComponent.h"
 #include "Character/CharacterConditionComponent.h"
-#include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/Controller.h"
 #include "Components/InputComponent.h"
+#include "Interaction/PlayerInteractionComponent.h"
+#include "PhysicsEngine/PhysicsHandleComponent.h"
 
 AQuietAtlasCharacter::AQuietAtlasCharacter()
 {
@@ -31,12 +31,13 @@ AQuietAtlasCharacter::AQuietAtlasCharacter()
     FollowCamera->bUsePawnControlRotation = false;
 
     CharacterCondition = CreateDefaultSubobject<UCharacterConditionComponent>(TEXT("CharacterCondition"));
+    PhysicsHandle = CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("PhysicsHandle"));
+    InteractionComponent = CreateDefaultSubobject<UPlayerInteractionComponent>(TEXT("InteractionComponent"));
 }
 
 void AQuietAtlasCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
     Super::SetupPlayerInputComponent(PlayerInputComponent);
-
     check(PlayerInputComponent);
 
     PlayerInputComponent->BindAxis(TEXT("MoveForward"), this, &AQuietAtlasCharacter::MoveForward);
@@ -45,6 +46,15 @@ void AQuietAtlasCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &AQuietAtlasCharacter::LookUp);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
+
+    if (IsValid(InteractionComponent))
+    {
+        PlayerInputComponent->BindAction(
+            TEXT("Interact"),
+            IE_Pressed,
+            InteractionComponent,
+            &UPlayerInteractionComponent::TryInteract);
+    }
 }
 
 void AQuietAtlasCharacter::MoveForward(float Value)

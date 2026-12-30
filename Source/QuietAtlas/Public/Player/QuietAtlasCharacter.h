@@ -1,5 +1,4 @@
 #pragma once
-
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "QuietAtlasCharacter.generated.h"
@@ -7,6 +6,8 @@
 class USpringArmComponent;
 class UCameraComponent;
 class UCharacterConditionComponent;
+class UPhysicsHandleComponent;
+class UPlayerInteractionComponent;
 
 UCLASS()
 class QUIETATLAS_API AQuietAtlasCharacter : public ACharacter
@@ -33,4 +34,10 @@ private:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Condition", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<UCharacterConditionComponent> CharacterCondition;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Interaction", meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<UPhysicsHandleComponent> PhysicsHandle;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Interaction", meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<UPlayerInteractionComponent> InteractionComponent;
 };
