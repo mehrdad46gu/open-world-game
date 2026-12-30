@@ -29,7 +29,8 @@ jobs:
           python Scripts/Validation/validate_animation_pipeline.py
 
       - name: Validate Unreal project descriptor
-        run: python -c "import json; json.load(open('QuietAtlas.uproject', encoding='utf-8')); print('QuietAtlas.uproject: valid JSON')"
+        run: |
+          python -c 'import json; json.load(open("QuietAtlas.uproject", encoding="utf-8")); print("QuietAtlas.uproject: valid JSON")'
 
       - name: Check whitespace errors
         run: git diff --check
