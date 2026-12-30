@@ -65,7 +65,57 @@ def make_solid_material(asset_tools, name, color, roughness=0.85):
     return material
 
 
-def spawn_mesh(actor_system, mesh, location, scale, material, label, rotation=None, collision=True):
+def make_physical_material(asset_tools, name, surface_enum_name, friction, static_friction):
+    folder = "/Game/World/Physics"
+    unreal.EditorAssetLibrary.make_directory(folder)
+    asset_path = folder + "/" + name + "." + name
+    physical_material = unreal.EditorAssetLibrary.load_asset(asset_path)
+    if not physical_material:
+        physical_material = asset_tools.create_asset(
+            name,
+            folder,
+            unreal.PhysicalMaterial,
+            unreal.PhysicalMaterialFactoryNew()
+        )
+    if not physical_material:
+        raise RuntimeError("Could not create physical material: " + name)
+
+    surface_enum = getattr(unreal.PhysicalSurface, surface_enum_name, None)
+    if surface_enum is None:
+        raise RuntimeError("Unreal PhysicalSurface enum is missing: " + surface_enum_name)
+
+    physical_material.set_editor_property("surface_type", surface_enum)
+    physical_material.set_editor_property("friction", friction)
+    physical_material.set_editor_property("static_friction", static_friction)
+    physical_material.set_editor_property("restitution", 0.0)
+    unreal.EditorAssetLibrary.save_asset(physical_material.get_path_name(), False)
+    return physical_material
+
+
+def create_ground_physical_materials(asset_tools):
+    return {
+        "deep_mud": make_physical_material(
+            asset_tools, "PM_DeepMud", "SURFACE_TYPE1", 0.95, 1.0
+        ),
+        "wet_soil": make_physical_material(
+            asset_tools, "PM_WetSoil", "SURFACE_TYPE2", 0.82, 0.9
+        ),
+        "dry_soil": make_physical_material(
+            asset_tools, "PM_DrySoil", "SURFACE_TYPE3", 0.72, 0.8
+        ),
+        "sand": make_physical_material(
+            asset_tools, "PM_Sand", "SURFACE_TYPE4", 0.8, 0.86
+        ),
+        "loose_gravel": make_physical_material(
+            asset_tools, "PM_LooseGravel", "SURFACE_TYPE5", 0.68, 0.74
+        ),
+    }
+
+
+def spawn_mesh(
+    actor_system, mesh, location, scale, material, label,
+    rotation=None, collision=True, phys_material=None
+):
     if rotation is None:
         rotation = unreal.Rotator(0.0, 0.0, 0.0)
 
@@ -82,6 +132,8 @@ def spawn_mesh(actor_system, mesh, location, scale, material, label, rotation=No
     component.set_material(0, material)
     if not collision:
         component.set_collision_profile_name("NoCollision")
+    if phys_material:
+        component.set_phys_material_override(phys_material)
     actor.set_actor_scale3d(unreal.Vector(scale[0], scale[1], scale[2]))
     actor.set_actor_label(label)
     return actor
@@ -156,6 +208,8 @@ def build_level():
     cylinder = require_asset("/Engine/BasicShapes/Cylinder.Cylinder")
 
     asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+    ground_physics = create_ground_physical_materials(asset_tools)
+
     grass = make_solid_material(asset_tools, "M_Avera_Grass", (0.055, 0.105, 0.065))
     water = make_solid_material(asset_tools, "M_Avera_River", (0.018, 0.105, 0.155), 0.22)
     wood = make_solid_material(asset_tools, "M_Avera_Wood", (0.19, 0.105, 0.052))
@@ -166,8 +220,42 @@ def build_level():
     # Ground slab and a narrow river running through the valley.
     spawn_mesh(
         actor_system, cube, (0.0, 0.0, -30.0), (80.0, 80.0, 0.5),
-        grass, "Mehdasht - Ground"
+        grass, "Mehdasht - Ground", phys_material=ground_physics["dry_soil"]
     )
+
+    mud_visual = make_solid_material(
+        asset_tools, "M_Mehdasht_DeepMud", (0.055, 0.038, 0.023), 0.96
+    )
+    wet_soil_visual = make_solid_material(
+        asset_tools, "M_Mehdasht_WetSoil", (0.12, 0.095, 0.061), 0.9
+    )
+    sand_visual = make_solid_material(
+        asset_tools, "M_Mehdasht_Sand", (0.36, 0.29, 0.17), 0.88
+    )
+    gravel_visual = make_solid_material(
+        asset_tools, "M_Mehdasht_Gravel", (0.20, 0.19, 0.17), 0.92
+    )
+
+    # A small terrain-response course away from the cabin and river crossing.
+    # Each patch has a real Physical Material so the character's foot trace
+    # receives the correct surface type when the player walks over it.
+    terrain_course = (
+        (-2400.0, -1600.0, mud_visual, ground_physics["deep_mud"], "Deep Mud"),
+        (-1400.0, -1600.0, wet_soil_visual, ground_physics["wet_soil"], "Wet Soil"),
+        (1400.0, -1600.0, sand_visual, ground_physics["sand"], "Sand"),
+        (2400.0, -1600.0, gravel_visual, ground_physics["loose_gravel"], "Loose Gravel"),
+    )
+    for x, y, patch_material, patch_physics, patch_label in terrain_course:
+        spawn_mesh(
+            actor_system,
+            cube,
+            (x, y, 0.0),
+            (9.0, 8.0, 0.12),
+            patch_material,
+            "Ground Test - " + patch_label,
+            phys_material=patch_physics
+        )
+
     spawn_mesh(
         actor_system, cube, (0.0, 0.0, -3.5), (4.4, 65.0, 0.025),
         water, "Mehdasht - River", collision=False
