@@ -84,8 +84,14 @@ jobs:
           p = Path('Build/ElianRaven/ElianRaven_BuildManifest.json')
           data = json.loads(p.read_text(encoding='utf-8'))
           assert data['character']['name'] == 'Elian Raven'
-          assert data['build']['validation']['armature_bone_count'] >= 30
-          print('Elian Raven export manifest: valid')
+          validation = data['build']['validation']
+          assert validation['armature_bone_count'] >= 56, validation
+          hair = data['build'].get('hair_secondary_chain')
+          assert hair is not None, 'Ponytail secondary-motion rig is missing from manifest'
+          assert hair['bone_names'] == ['hair_01', 'hair_02', 'hair_03'], hair
+          assert hair['weighted_vertex_count'] > 0, hair
+          assert validation['hair_secondary_chain']['weighted_vertex_count'] > 0
+          print('Elian Raven export manifest: valid; weighted wind-responsive ponytail chain present')
           PY
 
       - name: Upload Blender source, FBX, preview, and manifest
