@@ -8,7 +8,7 @@ AQuietAtlasInteractableActor::AQuietAtlasInteractableActor()
     InteractionMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("InteractionMesh"));
     SetRootComponent(InteractionMesh);
     InteractionMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-    InteractionMesh->SetCollisionProfileName(TEXT("BlockAll"));
+    InteractionMesh->SetCollisionProfileName(TEXT("PhysicsActor"));
     InteractionMesh->SetGenerateOverlapEvents(false);
     InteractionName = NSLOCTEXT("QuietAtlas", "DefaultInteractionName", "Interact");
 }

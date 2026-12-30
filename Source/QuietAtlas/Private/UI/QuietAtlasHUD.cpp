@@ -57,8 +57,8 @@ void AQuietAtlasHUD::DrawHUD()
             TEXT("RIGHT HAND  %s"),
             ToConditionLabel(Condition->GetConditionLevel(ECharacterBodyRegion::RightHand)));
 
-        Canvas->DrawText(Font, LeftText, 32.0f, 30.0f);
-        Canvas->DrawText(Font, RightText, 32.0f, 58.0f);
+        DrawText(LeftText, FColor::White, 32.0f, 30.0f, Font, 1.0f, false);
+        DrawText(RightText, FColor::White, 32.0f, 58.0f, Font, 1.0f, false);
     }
 
     const UPlayerInteractionComponent* Interaction =
@@ -74,10 +74,10 @@ void AQuietAtlasHUD::DrawHUD()
 
         float TextWidth = 0.0f;
         float TextHeight = 0.0f;
-        Canvas->StrLen(Font, Prompt, TextWidth, TextHeight);
+        Canvas->StrLen(Font, Prompt, TextWidth, TextHeight, false);
 
         const float X = (Canvas->ClipX - TextWidth) * 0.5f;
         const float Y = Canvas->ClipY - TextHeight - 72.0f;
-        Canvas->DrawText(Font, Prompt, X, Y);
+        DrawText(Prompt, FColor::White, X, Y, Font, 1.0f, false);
     }
 }

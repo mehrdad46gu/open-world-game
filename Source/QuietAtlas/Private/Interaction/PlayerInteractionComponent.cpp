@@ -9,7 +9,7 @@
 UPlayerInteractionComponent::UPlayerInteractionComponent()
 {
     PrimaryComponentTick.bCanEverTick = true;
-    PrimaryComponentTick.TickInterval = 0.08f;
+    PrimaryComponentTick.TickInterval = 0.02f;
 }
 
 void UPlayerInteractionComponent::BeginPlay()
