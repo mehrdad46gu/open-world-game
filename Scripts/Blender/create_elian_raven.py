@@ -404,7 +404,7 @@ def make_coat(armature, collection, palette):
     vertices, faces, weights = [], [], []
     rings = [
         # The collar begins at the clavicle line rather than the neck/head.
-        (0.515, 0.178, 0.122), (0.475, 0.192, 0.126),
+        (0.485, 0.166, 0.112), (0.455, 0.180, 0.118),
         (0.405, 0.188, 0.121), (0.285, 0.177, 0.112),
         (0.155, 0.183, 0.112), (0.025, 0.207, 0.126),
         (-0.115, 0.228, 0.137), (-0.285, 0.245, 0.142),
@@ -444,10 +444,10 @@ def make_coat(armature, collection, palette):
     # Build sleeves from the real game-engine arm bones instead of guessed
     # positions. This keeps them aligned if the base mesh proportions change.
     sleeve_specs = (
-        ("upperarm_l", 0.060, 0.050),
-        ("lowerarm_l", 0.050, 0.036),
-        ("upperarm_r", 0.060, 0.050),
-        ("lowerarm_r", 0.050, 0.036),
+        ("upperarm_l", 0.066, 0.058),
+        ("lowerarm_l", 0.058, 0.045),
+        ("upperarm_r", 0.066, 0.058),
+        ("lowerarm_r", 0.058, 0.045),
     )
     for bone_name, radius_start, radius_end in sleeve_specs:
         bone = armature.data.bones.get(bone_name)
@@ -1100,11 +1100,20 @@ def main():
                     assign_single_material(
                         obj,
                         "M_Elian_Boots_WornLeather",
-                        (0.105, 0.052, 0.026, 1.0),
-                        0.68,
+                        (0.045, 0.018, 0.009, 1.0),
+                        0.72,
                         180.0,
                         0.12,
                     )
+            elif subdir == "hair":
+                assign_single_material(
+                    obj,
+                    "M_Elian_Hair_NaturalDarkBrown",
+                    CHARACTER["palette"]["hair"],
+                    0.78,
+                    175.0,
+                    0.045,
+                )
             elif subdir != "eyes":
                 tint_object(obj, tint, factor=0.26 if subdir in {"teeth", "tongue"} else 0.42)
             link_to_character_collection(obj, character_collection)
