@@ -261,6 +261,28 @@ def build_level():
     pickup_mesh.set_material(0, wood)
     pickup_mesh.set_simulate_physics(True)
 
+    discovery_class = getattr(unreal, "QuietAtlasDiscoveryActor", None)
+    if discovery_class is None:
+        raise RuntimeError("QuietAtlasDiscoveryActor is unavailable; compile the C++ module and restart Editor.")
+    discovery = actor_system.spawn_actor_from_class(
+        discovery_class,
+        unreal.Vector(-360.0, 850.0, 85.0),
+        unreal.Rotator(0.0, 180.0, 0.0)
+    )
+    if not discovery:
+        raise RuntimeError("Could not create the journal discovery object.")
+    discovery.set_actor_label("Discovery - Old River Marker")
+    discovery.set_editor_property("discovery_id", unreal.Name("mehdasht_old_river_marker"))
+    discovery.set_editor_property("discovery_title", unreal.Text("The old river crossing"))
+    discovery.set_editor_property(
+        "discovery_description",
+        unreal.Text("The worn marker describes a crossing used before the settlement grew around the valley. Its position suggests that the river once followed a different route.")
+    )
+    discovery_mesh = discovery.get_editor_property("interaction_mesh")
+    discovery_mesh.set_static_mesh(cylinder)
+    discovery_mesh.set_material(0, stone)
+    discovery_mesh.set_world_scale3d(unreal.Vector(0.35, 0.35, 1.25))
+
     spawn_environment_lighting(actor_system)
 
     if not level_editor.save_current_level():

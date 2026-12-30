@@ -3,32 +3,12 @@
 
 **Status:** Source implementation committed; Unreal 5.9 compile and runtime verification pending.
 
-## Controls
+F5 stores the player world location, actor rotation, controller view rotation, body-condition snapshot, field-journal snapshot, save schema version, and UTC timestamp in the local QuietAtlas_Main slot.
 
-- F5 saves the current player state to the local slot QuietAtlas_Main.
-- F9 loads that slot when a valid save exists.
+F9 restores those values after validating the save version and transform numbers. Held physics objects are released before saving and after loading. Movement velocity is reset after position restore.
 
-## Stored data
+The field journal uses its own schema version so future discoveries can be migrated independently from player data.
 
-Version 1 stores:
-- Player world location.
-- Player actor rotation.
-- Player controller rotation (camera/view direction).
-- The versioned Character Condition snapshot for left and right hands.
-- UTC save timestamp.
+Not yet stored: world actor states, doors, wildlife, inventory, quest state, or held objects. Those require stable IDs and explicit persistence rules.
 
-## Safety and consistency
-
-- The component rejects missing owners, absent condition data, unsupported save versions, and non-finite transform values.
-- Character-condition data is restored through UCharacterConditionComponent's validated import API.
-- An object currently held through the Physics Handle is dropped before saving or after loading.
-- Player movement velocity is stopped after the saved position is restored.
-- Slot name and user index are configurable on the component; the initial project uses one local single-player slot.
-
-## Deliberate scope limits
-
-This first save version does not serialize world actors, doors, wildlife, inventory, quest state, or the state of a held object. Those systems need stable identifiers and explicit save records before they can be safely persisted. The save schema is versioned so later versions can add those records through migrations.
-
-## Verification
-
-The source implementation and input bindings are committed. Unreal Header Tool, C++ compilation, actual disk write/read, and Editor runtime behavior remain unverified until the project is opened in Unreal Engine 5.9.
+No actual disk save/load, Unreal Header Tool, or C++ build has run in this environment. Runtime verification remains pending.
