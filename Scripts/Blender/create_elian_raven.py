@@ -395,8 +395,11 @@ def torso_weights(z: float, x: float) -> dict[str, float]:
 def make_coat(armature, collection, palette):
     pelvis_bone = armature.data.bones.get("pelvis")
     require(pelvis_bone is not None, "Game-engine rig has no pelvis bone")
+    pelvis_z = float(pelvis_bone.head_local.z)
 
     # All custom geometry is authored directly in the armature's local space.
+    # The generated rig origin is at the character root, while the pelvis bone
+    # sits above it. Relative garment heights must be offset by pelvis_z.
     # The Game Engine rig origin is not the pelvis position, so do not add the
     # pelvis bone height a second time.
     vertices, faces, weights = [], [], []
@@ -421,7 +424,7 @@ def make_coat(armature, collection, palette):
         for angle in valid:
             x = rx * math.cos(angle)
             y = ry * math.sin(angle) - 0.006
-            vertices.append((x, y, z))
+            vertices.append((x, y, pelvis_z + z))
             weights.append(torso_weights(z, x))
 
     for ring_index in range(len(rings) - 1):
@@ -517,8 +520,8 @@ def make_coat(armature, collection, palette):
         for z, x_abs, y in trim_levels:
             x = side * x_abs
             trim_vertices.extend([
-                (x - side * 0.010, y, z),
-                (x + side * 0.010, y - 0.002, z),
+                (x - side * 0.010, y, pelvis_z + z),
+                (x + side * 0.010, y - 0.002, pelvis_z + z),
             ])
             trim_weights.extend([torso_weights(z, x), torso_weights(z, x)])
         for i in range(len(trim_levels) - 1):
@@ -559,7 +562,7 @@ def make_coat(armature, collection, palette):
             (side * 0.016, -0.157, 0.345),
         ]
         for x, y, z in panel:
-            lapel_vertices.append((x, y, z))
+            lapel_vertices.append((x, y, pelvis_z + z))
             lapel_weights.append(torso_weights(z, x))
         lapel_faces.extend([
             (start, start + 1, start + 2),
@@ -593,7 +596,7 @@ def make_coat(armature, collection, palette):
     for side in (-1.0, 1.0):
         make_weighted_box(
             f"Elian_Coat_Pocket_{'L' if side < 0 else 'R'}",
-            (side * 0.125, -0.146, -0.059),
+            (side * 0.125, -0.146, pelvis_z - 0.059),
             (0.092, 0.012, 0.078),
             armature,
             collection,
@@ -603,7 +606,7 @@ def make_coat(armature, collection, palette):
         )
         make_weighted_box(
             f"Elian_Coat_PocketFlap_{'L' if side < 0 else 'R'}",
-            (side * 0.125, -0.155, -0.019),
+            (side * 0.125, -0.155, pelvis_z - 0.019),
             (0.096, 0.010, 0.020),
             armature,
             collection,
@@ -618,7 +621,7 @@ def make_coat(armature, collection, palette):
     for index, z in enumerate((0.285, 0.215, 0.145, 0.075)):
         button = make_cylinder_prop(
             f"Elian_Coat_Button_{index + 1}",
-            (0.052, -0.158, z),
+            (0.052, -0.158, pelvis_z + z),
             0.009,
             0.004,
             armature,
@@ -677,7 +680,7 @@ def make_field_gear(armature, collection, palette):
     require(pelvis_bone is not None, "Game-engine rig has no pelvis bone")
 
     def at_pelvis_height(x, y, armature_space_z):
-        return (x, y, armature_space_z)
+        return (x, y, pelvis_z + armature_space_z)
 
     leather = create_material(
         "M_Elian_Leather_Oiled", palette["leather"], 0.72, 0.0, 230.0, 0.16
@@ -775,8 +778,8 @@ def make_field_gear(armature, collection, palette):
     for x, y, relative_z in strap_path:
         z = relative_z
         strap_vertices.extend([
-            (x - width / 2, y, z),
-            (x + width / 2, y, z),
+            (x - width / 2, y, pelvis_z + z),
+            (x + width / 2, y, pelvis_z + z),
         ])
         strap_weights.extend([
             torso_weights(relative_z, x),
