@@ -137,6 +137,7 @@ def get_services():
         "AssetService": discover_mpfb_symbol("mpfb.services.assetservice", "AssetService"),
         "LocationService": discover_mpfb_symbol("mpfb.services.locationservice", "LocationService"),
         "ExportService": discover_mpfb_symbol("mpfb.services.exportservice", "ExportService"),
+        "FaceService": discover_mpfb_symbol("mpfb.services.faceservice", "FaceService"),
     }
 
 
@@ -185,6 +186,43 @@ def install_asset_packs(services: dict) -> None:
         ("hair", "mhclo"), ("clothes", "mhclo"),
     ):
         AssetService.update_asset_list(asset_subdir=subdir, asset_type=extension)
+
+
+
+
+def install_face_units(services: dict) -> bool:
+    """Install optional ARKit face-unit target files into MPFB's target search tree."""
+    archive = ASSET_PACK_DIR / "faceunits01.zip"
+    target_root = Path(services["LocationService"].get_mpfb_data("targets")) / "faceunits01"
+
+    try:
+        download_file("https://files.makehumancommunity.org/functional/faceunits01.zip", archive)
+        with zipfile.ZipFile(archive, "r") as pack:
+            target_members = [
+                member for member in pack.namelist()
+                if not member.endswith("/")
+                and (member.lower().endswith(".target") or member.lower().endswith(".target.gz"))
+            ]
+            if len(target_members) < 40:
+                log(f"FaceUnits pack contains only {len(target_members)} target files; skipping facial blendshapes")
+                return False
+
+            target_root.mkdir(parents=True, exist_ok=True)
+            written = 0
+            for member in target_members:
+                filename = Path(member).name
+                if not filename or filename in {".", ".."}:
+                    continue
+                destination = target_root / filename
+                with pack.open(member, "r") as source_file, destination.open("wb") as target_file:
+                    shutil.copyfileobj(source_file, target_file)
+                written += 1
+
+            log(f"Installed {written} ARKit face-unit targets into {target_root}")
+            return written >= 40
+    except Exception as exc:
+        log(f"Optional ARKit FaceUnits pack unavailable; facial blendshapes will be skipped: {exc}")
+        return False
 
 
 def resolve_asset(AssetService, filename: str, subdir: str, required: bool = True) -> str | None:
@@ -820,9 +858,16 @@ def validate_character(basemesh, armature, generated_objects: list[bpy.types.Obj
     for obj in mesh_objects:
         if obj.name.startswith("Elian_"):
             require(len(obj.data.vertices) > 0, f"Empty custom mesh: {obj.name}")
+    shape_key_blocks = (
+        list(basemesh.data.shape_keys.key_blocks)
+        if basemesh.data.shape_keys is not None
+        else []
+    )
+    face_shape_key_count = max(0, len(shape_key_blocks) - 1)
     return {
         "mesh_object_count": len(mesh_objects),
         "armature_bone_count": len(bone_names),
+        "face_shape_key_count": face_shape_key_count,
         "required_bones": sorted(expected_bones),
         "custom_meshes": [obj.name for obj in mesh_objects if obj.name.startswith("Elian_")],
     }
@@ -928,9 +973,11 @@ def main():
     enable_mpfb()
     services = get_services()
     install_asset_packs(services)
+    face_units_installed = install_face_units(services)
     HumanService = services["HumanService"]
     TargetService = services["TargetService"]
     AssetService = services["AssetService"]
+    FaceService = services["FaceService"]
 
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
@@ -1060,6 +1107,25 @@ def main():
             link_to_character_collection(obj, character_collection)
             created_assets.append(obj)
 
+    face_shape_key_count = 0
+    if face_units_installed:
+        try:
+            FaceService.load_targets(
+                basemesh,
+                load_microsoft_visemes=False,
+                load_meta_visemes=False,
+                load_arkit_faceunits=True,
+            )
+            FaceService.interpolate_targets(basemesh)
+            face_shape_key_count = max(
+                0,
+                len(basemesh.data.shape_keys.key_blocks) - 1
+                if basemesh.data.shape_keys is not None else 0,
+            )
+            log(f"Loaded {face_shape_key_count} facial blendshape targets on Elian")
+        except Exception as exc:
+            log(f"Optional facial blendshape generation failed; continuing without it: {exc}")
+
     coat = make_coat(armature, character_collection, CHARACTER["palette"])
     created_assets.append(coat)
     created_assets.extend(make_field_gear(armature, character_collection, CHARACTER["palette"]))
@@ -1078,6 +1144,8 @@ def main():
             "rig": "MPFB game_engine",
             "mpfb_version": "2.0.18 expected; verify add-on manifest in build environment",
             "validation": validation,
+            "face_units_installed": face_units_installed,
+            "face_shape_key_count": face_shape_key_count,
             "elapsed_seconds": round(time.time() - started, 2),
             "files": {"blend": str(blend_path), "fbx": str(fbx_path), "preview": str(preview_path)},
             "license_notes": {
